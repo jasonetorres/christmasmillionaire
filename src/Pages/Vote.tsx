@@ -104,17 +104,6 @@ export default function Vote() {
             ))}
           </div>
         </div>
-
-        <div className="mt-6">
-          <a
-            href="https://docs.google.com/forms/d/e/1FAIpQLSdLo2ycnyWO1WrS69KM9YWRtz6o2rouRgVPkL_lDhM-JsEFXQ/viewform?usp=publish-editor"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="np-button block w-full font-bold text-2xl py-6 px-8 text-center"
-          >
-            🎁 Enter Drawing 🎁
-          </a>
-        </div>
       </div>
     </div>
   );
