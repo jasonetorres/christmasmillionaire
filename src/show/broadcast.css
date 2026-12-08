@@ -80,7 +80,27 @@
 }
 .broadcast-scores span { font-size: clamp(9px, .9vw, 16px); }
 .broadcast-scores strong { font-size: clamp(20px, 2.1vw, 40px); color: var(--stage-accent); line-height: 1.1; }
-.broadcast-floor { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.4svh, 18px); }
+.broadcast-floor { display: grid; grid-template-columns: minmax(0, 1fr) 146px; gap: 12px 14px; min-height: 0; align-items: stretch; }
+.broadcast-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.4svh, 18px); min-width: 0; min-height: 0; }
+.broadcast-join {
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 146px;
+  box-sizing: border-box;
+  padding: 10px 8px 8px;
+  border: 1px solid #c6dbcc;
+  border-radius: 18px;
+  background: #fffbed;
+  box-shadow: 0 4px 0 #387f8529, 0 10px 24px #295c6a14;
+  color: #254f55;
+  text-align: center;
+}
+.broadcast-join p, .broadcast-join small { margin: 0; font-family: 'JetBrains Mono', monospace; }
+.broadcast-join p { font-size: 11px; font-weight: 800; letter-spacing: .01em; line-height: 1.25; }
+.broadcast-join small { color: #3c6b60; font-size: 9px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.broadcast-join svg { width: 96px; height: 96px; }
 .broadcast-board {
   display: grid;
   align-content: center;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BroadcastJoinQr } from './BroadcastJoinQr';
 import { BroadcastStageShell, needsStageShell } from './BroadcastStage';
 import './broadcast.css';
 
@@ -23,7 +24,10 @@ export function BroadcastFrame({ game, title, detail, children, scores }: Broadc
         {scores}
         <p className="broadcast-detail">{detail}</p>
       </header>
-      <div className="broadcast-floor">{children}</div>
+      <div className="broadcast-floor">
+        <div className="broadcast-stage">{children}</div>
+        <BroadcastJoinQr game={game} />
+      </div>
     </main>
   );
 }

@@ -3,7 +3,6 @@ import { BroadcastFrame } from '../show/BroadcastFrame';
 import { TriviaQuestion } from '../types';
 import { MoneyLadder } from '../Components/MoneyLadder';
 import { QuestionDisplay } from '../Components/QuestionDisplay';
-import { QRCodeSVG } from 'qrcode.react';
 import { PhoneCallScreen } from '../Components/PhoneCallScreen';
 import { EmojiReactions } from '../Components/EmojiReactions';
 import { SoundSystemController } from '../Components/SoundSystem';
@@ -53,7 +52,6 @@ export default function Display() {
   const votes = snapshot?.votes ?? { A: 0, B: 0, C: 0, D: 0 };
   const voteTotal = votes.A + votes.B + votes.C + votes.D;
   const percent = (count: number) => (voteTotal === 0 ? 0 : Math.round((count / voteTotal) * 100));
-  const voteUrl = `${window.location.origin}/vote`;
 
   if (!game || !question) {
     return (
@@ -134,13 +132,6 @@ export default function Display() {
 
           <aside className="broadcast-millionaire-side">
             <MoneyLadder currentLevel={game.current_level} isActive={game.game_status === 'question_shown'} />
-            <div className="np-panel broadcast-qr">
-              <div className="bg-white p-3 rounded-lg flex flex-col items-center justify-center">
-                <QRCodeSVG value={voteUrl} size={128} />
-                <p className="text-xs font-bold text-gray-800 mt-2">Scan to Join</p>
-              </div>
-              <p className="np-ink text-sm text-center mt-3 font-semibold">Audience Reactions</p>
-            </div>
           </aside>
         </div>
       </div>
