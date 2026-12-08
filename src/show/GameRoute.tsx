@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FeudStrikeFlash } from './FeudStrikeFlash';
 import type { FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { BroadcastFrame } from './BroadcastFrame';
@@ -289,6 +290,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       <BroadcastFrame game={show.id} title={show.title} detail={(show.id === 'deal' ? 'Game ' : 'Round ') + (board.round + 1)} scores={scores}>
         <section className="broadcast-board">
           {games[show.id]()}
+          {show.id === 'feud' && <FeudStrikeFlash strikes={board.strikes} />}
         </section>
         {board.message && <p className="broadcast-status" role="status">{board.message}</p>}
       </BroadcastFrame>
