@@ -80,14 +80,14 @@
 }
 .broadcast-scores span { font-size: clamp(9px, .9vw, 16px); }
 .broadcast-scores strong { font-size: clamp(20px, 2.1vw, 40px); color: var(--stage-accent); line-height: 1.1; }
-.broadcast-floor { display: grid; grid-template-columns: minmax(0, 1fr) 146px; gap: 12px 14px; min-height: 0; align-items: stretch; }
+.broadcast-floor { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px 16px; min-height: 0; align-items: stretch; }
 .broadcast-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.4svh, 18px); min-width: 0; min-height: 0; }
 .broadcast-join {
-  align-self: end;
+  align-self: start;
   display: grid;
   justify-items: center;
   gap: 6px;
-  width: 146px;
+  width: 170px;
   box-sizing: border-box;
   padding: 10px 8px 8px;
   border: 1px solid #c6dbcc;
@@ -651,7 +651,8 @@
 .feud-strike-mark[data-count="3"] { font-size: clamp(96px, 14vw, 170px); letter-spacing: -0.12em; }
 .feud-enable-sound {
   top: 14px;
-  right: 14px;
+  left: 14px;
+  right: auto;
   padding: 8px 12px;
   border: 1px solid #c6dbcc;
   border-radius: 999px;
