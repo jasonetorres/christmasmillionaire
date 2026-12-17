@@ -196,7 +196,6 @@
 .broadcast-millionaire-side .space-y-1 > div span { font-size: inherit; }
 .broadcast-audience { margin-top: 1svh; padding: 1.1svh 1.5vw; color: var(--stage-ink); }
 .broadcast-audience h3 { margin-bottom: .2em; }
-.broadcast-audience .h-32 { height: 8.5svh; background: #d9efc8; }
 .broadcast-millionaire .np-ink { color: var(--stage-ink); }
 
 @media (min-aspect-ratio: 3/2) and (min-width: 850px) {
@@ -851,4 +850,99 @@
 .broadcast--price .np-tile {
   height: 100%;
   min-height: 0;
+}
+
+/* Ask the Audience sits under the answers. Keep the whole panel, including
+   the result bars, inside the StreamYard safe area: right of the cameras,
+   left of the comments, and above the bottom theme. */
+.broadcast-stage > .broadcast-millionaire,
+.broadcast-millionaire,
+.broadcast-millionaire-grid,
+.broadcast-questions,
+.broadcast-millionaire-side {
+  min-height: 0;
+}
+.broadcast-millionaire,
+.broadcast-millionaire-grid,
+.broadcast-millionaire-side {
+  height: 100%;
+}
+.broadcast-millionaire-side { overflow: hidden; }
+.broadcast-questions:has(.broadcast-audience) {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  overflow: hidden;
+  gap: clamp(6px, 1svh, 10px);
+}
+.broadcast-questions:has(.broadcast-audience) > :not(.broadcast-audience) {
+  min-height: 0;
+}
+.broadcast-questions:has(.broadcast-audience) > :not(.broadcast-audience) .np-panel {
+  padding: clamp(8px, 1.2svh, 14px) clamp(12px, 1.4vw, 18px);
+  margin-bottom: clamp(6px, 0.9svh, 10px);
+}
+.broadcast-questions:has(.broadcast-audience) h2 {
+  font-size: clamp(16px, min(2.15vw, 3.3svh), 28px);
+  line-height: 1.12;
+  margin-bottom: 0.12em;
+}
+.broadcast-questions:has(.broadcast-audience) > :not(.broadcast-audience) .grid {
+  gap: clamp(6px, 0.8svh, 10px);
+}
+.broadcast-questions:has(.broadcast-audience) button {
+  padding: 0.38em 0.7em;
+  font-size: clamp(13px, min(1.45vw, 2.3svh), 20px);
+  transform: none;
+}
+.broadcast-audience {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: clamp(7px, 1svh, 10px) clamp(10px, 1.2vw, 14px) clamp(8px, 1.1svh, 12px);
+}
+.broadcast-audience h3 {
+  margin: 0 0 0.35em;
+  font-size: clamp(15px, 2.5svh, 22px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.broadcast-audience-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 0.8vw, 12px);
+}
+.broadcast-audience-col { text-align: center; }
+.broadcast-audience-pct {
+  margin-bottom: 0.2em;
+  font-size: clamp(16px, 2.8svh, 26px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.broadcast-audience-track {
+  position: relative;
+  height: clamp(36px, 6.6svh, 52px);
+  overflow: hidden;
+  border: 2px solid #fbd475;
+  border-radius: 10px;
+  background: #d9efc8;
+}
+.broadcast-audience-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(to top, #facc15, #fde047);
+  transition: height 500ms linear;
+}
+.broadcast-audience-letter {
+  margin-top: 0.2em;
+  font-size: clamp(12px, 1.7svh, 16px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+@media (prefers-reduced-motion: reduce) {
+  .broadcast-audience-fill { transition: none; }
 }
