@@ -630,10 +630,10 @@
 .feud-enable-sound {
   position: fixed;
   z-index: 6;
-  top: auto;
-  right: auto;
-  bottom: 8px;
-  left: 8px;
+  top: 10px;
+  right: 12px;
+  bottom: auto;
+  left: auto;
   display: grid;
   place-items: center;
   width: 22px;
@@ -662,4 +662,36 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feud-strike-flash, .feud-strike-mark { animation: none; }
+}
+
+/* Standalone game screens keep the board in the StreamYard window:
+   right of the cameras, above the comments panel and the bottom theme.
+   Embedded screens fill the frame the stream display already placed there. */
+.broadcast--shared {
+  box-sizing: border-box;
+  height: 100svh;
+  padding: 14px 28px 196px 236px;
+}
+.broadcast--embedded {
+  box-sizing: border-box;
+  height: 100svh;
+  min-height: 100svh;
+  padding: 10px 14px 12px;
+}
+.broadcast--shared .broadcast-board,
+.broadcast--embedded .broadcast-board {
+  min-height: 0;
+}
+.broadcast--price .broadcast-board {
+  align-content: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.broadcast--price .np-tiles {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+.broadcast--price .np-tile {
+  height: 100%;
+  min-height: 0;
 }

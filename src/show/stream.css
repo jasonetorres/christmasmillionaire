@@ -503,7 +503,7 @@
 .stream-live-message span { color:#b53336; font-size:11px; font-weight:900; letter-spacing:.18em; }
 .stream-live-message strong { overflow-wrap:anywhere; font-size:clamp(18px,2.1vw,34px); line-height:1.2; }
 .stream-enable-sound {
-  position:absolute; z-index:8; left:4px; bottom:112px; display:grid; place-items:center;
+  position:absolute; z-index:8; top:10px; right:12px; bottom:auto; left:auto; display:grid; place-items:center;
   width:22px; height:22px; padding:0; border:0; border-radius:4px;
   color:#254f5566; background:transparent; box-shadow:none; cursor:pointer;
 }
@@ -547,7 +547,7 @@
 @media(max-width:620px) {
   .studio-message-form { grid-template-columns:1fr; }
   .stream-live-message { width:88vw; box-sizing:border-box; }
-  .stream-enable-sound { left:4px; bottom:18px; top:auto; right:auto; }
+  .stream-enable-sound { top:10px; right:12px; bottom:auto; left:auto; }
 }
 @media(prefers-reduced-motion:reduce) {
   .stream-reaction-float,.stream-live-message { animation:none; }
@@ -599,3 +599,35 @@
 }
 .stream-display-goal { padding: 8px 12px; }
 .stream-goal-copy strong { font-size: 16px; }
+
+/* StreamYard shared screen. The open window starts to the right of the camera
+   column and ends above the comments panel and the bottom theme. */
+.stream-display {
+  --safe-left: 236px;
+  --safe-top: 14px;
+  --safe-right: 24px;
+  --safe-bottom: 148px;
+  --dock-height: 68px;
+  --dock-gap: 12px;
+  --comments-guard: 360px;
+}
+.stream-display-game {
+  inset: var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--dock-height) + var(--dock-gap)) var(--safe-left);
+  border-radius: 22px;
+}
+.stream-chat-rail { display: none; }
+.stream-bottom-dock {
+  left: var(--safe-left);
+  right: var(--comments-guard);
+  bottom: var(--safe-bottom);
+  height: var(--dock-height);
+  min-height: var(--dock-height);
+  max-height: var(--dock-height);
+  grid-template-columns: minmax(0, 1fr);
+}
+.stream-enable-sound {
+  top: 10px;
+  right: 12px;
+  bottom: auto;
+  left: auto;
+}

@@ -37,6 +37,7 @@ const lineup = schedule;
 const asGameId = (value: string): GameId => lineup.find(item => item.id === value)?.id ?? 'price';
 const hostPath = (id: GameId) => id === 'millionaire' ? '/hostjt' : '/games/' + id;
 const displayPath = (id: GameId) => id === 'millionaire' ? '/displayurl' : '/games/' + id + '?display=1';
+const embeddedDisplayPath = (id: GameId) => displayPath(id) + (id === 'millionaire' ? '?embed=1' : '&embed=1');
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 const scheduleStart = new Date('2026-12-18T14:00:00-05:00').getTime();
 const scheduleEnd = new Date('2026-12-18T20:00:00-05:00').getTime();
@@ -198,9 +199,9 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
         </section>
 
         <section className="studio-side-card">
-          <div className="studio-card-title"><div><p className="studio-kicker">ON-SCREEN SPONSORS</p><h2>Partner ticker</h2></div><label className="studio-toggle"><input type="checkbox" checked={room.tickerVisible} onChange={event => update({ tickerVisible: event.target.checked })} /><span>Show</span></label></div>
+          <div className="studio-card-title"><div><p className="studio-kicker">SPONSOR LIST</p><h2>Partner names</h2></div></div>
           <textarea aria-label="Sponsor names, one per line" value={room.sponsors.join('\n')} onChange={event => update({ sponsors: event.target.value.split('\n').map(value => value.trim()).filter(Boolean) })} rows={5} />
-          <small className="studio-muted">One partner per line. They scroll along the bottom of the display.</small>
+          <small className="studio-muted">Kept here as a list. The broadcast does not draw a ticker; add that in StreamYard.</small>
         </section>
 
         
@@ -221,12 +222,9 @@ function StreamDisplay({ room }: { room: RoomState }) {
     <div className="stream-display-game">
       {room.standby
         ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
-        : <iframe key={room.gameId} src={displayPath(room.gameId)} title={active.name + ' broadcast view'} />}
+        : <iframe key={room.gameId} src={embeddedDisplayPath(room.gameId)} title={active.name + ' broadcast view'} />}
     </div>
 
-    <aside className="stream-chat-rail" aria-label="Stream chat">
-      <div className="stream-chat-surface" aria-hidden="true" />
-    </aside>
     <StreamBroadcastEffects />
 
     <div className="stream-bottom-dock">
@@ -234,11 +232,6 @@ function StreamDisplay({ room }: { room: RoomState }) {
         <div className="stream-goal-copy"><small>RAISING FOR FREECODECAMP</small><strong>{money(room.raised)} <span>of {money(room.goal)}</span></strong></div>
         <div className="stream-goal-bar"><span style={{ width: percent + '%' }} /></div>
         <div className="stream-goal-percent">{percent.toFixed(0)}%<small>GOAL</small></div>
-      </section>}
-
-      {room.tickerVisible && room.sponsors.length > 0 && <section className="stream-sponsor-ticker">
-        <strong>THANK YOU TO OUR PARTNERS</strong>
-        <div className="stream-ticker-track"><div>{[...room.sponsors, ...room.sponsors].map((sponsor, index) => <span key={index}>{sponsor}<i>✦</i></span>)}</div></div>
       </section>}
     </div>
 
