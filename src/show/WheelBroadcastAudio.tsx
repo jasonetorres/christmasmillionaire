@@ -47,8 +47,12 @@ export function WheelBroadcastAudio({ rotation, letters, phrase }: { rotation: n
       seenRotation.current = rotation;
       return;
     }
-    if (rotation === seenRotation.current) return;
+    const previous = seenRotation.current;
     seenRotation.current = rotation;
+    if (rotation <= previous) {
+      spinRef.current?.pause();
+      return;
+    }
     void playClip('spin');
   }, [rotation, playClip]);
 
