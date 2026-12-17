@@ -5,14 +5,11 @@ import { fetchHostPlayalong, fetchPlayalong, SleighBoard, SleighIdea } from './p
 import './sleigh.css';
 
 const WRITE_MS = 60000;
-const VOTE_MS = 30000;
+const VOTE_MS = 15000;
 const MIN_BALLOT = 3;
-const MAX_BALLOT = 6;
+const MAX_BALLOT = 8;
 const promptFor = (round: number) => sleighPrompts[round % sleighPrompts.length];
-const share = (votes: number[], index: number) => {
-  const total = votes.reduce((sum, count) => sum + count, 0);
-  return total ? Math.round((votes[index] || 0) / total * 100) : 0;
-};
+const percent = (hot: number, all: number) => (all ? Math.round(hot / all * 100) : 0);
 const sameIdea = (a: SleighIdea, b: SleighIdea) => a.text === b.text && a.name === b.name;
 
 function useSecondsLeft(endsAt: number | null) {
@@ -25,25 +22,30 @@ function useSecondsLeft(endsAt: number | null) {
 }
 
 export function SleighDisplay({ round, epoch, sleigh }: { round: number; epoch: number; sleigh: SleighBoard }) {
-  const { phase, ballot, votes, finalists, winner, endsAt } = sleigh;
+  const { phase, ballot, current, heat, finalists, winner, endsAt } = sleigh;
   const left = useSecondsLeft(endsAt);
   const [count, setCount] = useState(0);
+  const [hot, setHot] = useState(0);
   const counting = phase === 'write' || phase === 'vote';
 
   useEffect(() => {
     setCount(0);
+    setHot(0);
     if (!counting) return undefined;
     let mounted = true;
     const load = async () => {
       try {
         const data = await fetchPlayalong();
-        if (mounted && data.gameId === 'sleigh' && data.epoch === epoch && data.board.phase === phase) setCount(data.tally.count || 0);
+        if (mounted && data.gameId === 'sleigh' && data.epoch === epoch && data.board.phase === phase && (phase !== 'vote' || data.board.current === current)) {
+          setCount(data.tally.count || 0);
+          setHot(data.tally.hot || 0);
+        }
       } catch { /* keep the last count */ }
     };
     void load();
     const timer = window.setInterval(load, 1500);
     return () => { mounted = false; window.clearInterval(timer); };
-  }, [counting, epoch, phase]);
+  }, [counting, epoch, phase, current]);
 
   const won = phase === 'won' && winner !== null ? ballot[winner] : null;
   const clock = left === null ? '' : left ? left + 's' : 'Time!';
@@ -55,11 +57,12 @@ export function SleighDisplay({ round, epoch, sleigh }: { round: number; epoch: 
       <div className="sleigh-counters"><div><strong>{count}</strong><span>{count === 1 ? 'answer in' : 'answers in'}</span></div><div><strong>{clock}</strong><span>on the clock</span></div></div>
     </>}
     {phase === 'vote' && <>
-      <ol className="sleigh-ballot">{ballot.map((idea, index) => <li key={index}><b>{index + 1}</b><span>{idea.text}</span></li>)}</ol>
-      <p className="sleigh-call">Vote for your two favorites · {count} {count === 1 ? 'vote' : 'votes'} · {clock}</p>
+      <div className="sleigh-card" key={current}><b>{current + 1} of {ballot.length}</b><p>{ballot[current]?.text}</p></div>
+      <div className="sleigh-meter" aria-label={percent(hot, count) + '% hot'}><span>✓ Hot</span><div className={count ? '' : 'is-empty'}><i style={{ width: percent(hot, count) + '%' }} /></div><span>✕ Not</span></div>
+      <p className="sleigh-call">{count ? percent(hot, count) + '% hot · ' + count + (count === 1 ? ' vote' : ' votes') : 'Hot or not? Vote on your phone'} · {clock}</p>
     </>}
     {phase === 'final' && <>
-      <div className="sleigh-finalists">{finalists.map((index, i) => <div key={index}><b>{i ? 'B' : 'A'}</b><p>{ballot[index]?.text}</p><span>{share(votes, index)}% of the crowd’s picks</span></div>)}</div>
+      <div className="sleigh-finalists">{finalists.map((index, i) => <div key={index}><b>{i ? 'B' : 'A'}</b><p>{ballot[index]?.text}</p><span>{heat[index] || 0}% hot</span></div>)}</div>
       <p className="sleigh-call">The guest picks the winner</p>
     </>}
     {won && <div className="sleigh-winner"><Confetti /><span>The guest’s pick</span><p>{won.text}</p><strong>{won.name || 'Somebody in chat'}</strong></div>}
@@ -73,10 +76,10 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
   onChange: (changes: Partial<SleighBoard>) => void;
   onSkip: () => void;
 }) {
-  const { phase, ballot, votes, finalists, winner, endsAt } = sleigh;
+  const { phase, ballot, current, heat, finalists, winner, endsAt } = sleigh;
   const left = useSecondsLeft(endsAt);
   const [ideas, setIdeas] = useState<SleighIdea[]>([]);
-  const [live, setLive] = useState<number[]>([]);
+  const [ratings, setRatings] = useState<{ hot: number; not: number }[]>([]);
   const [count, setCount] = useState(0);
   const [linked, setLinked] = useState(true);
   const [note, setNote] = useState('');
@@ -95,7 +98,7 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
         if (data.gameId !== 'sleigh' || data.epoch !== epoch || data.board.phase !== phase) return;
         setCount(data.tally.count || 0);
         if (data.host?.ideas) setIdeas(data.host.ideas);
-        if (data.host?.votes) setLive(data.host.votes);
+        if (data.host?.ratings) setRatings(data.host.ratings);
       } catch { if (mounted) setLinked(false); }
     };
     void load();
@@ -117,14 +120,21 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     setName('');
   }
 
+  function nextIdea() {
+    onChange({ current: current + 1, endsAt: Date.now() + VOTE_MS });
+  }
+
   async function finishVote() {
-    let final = live;
-    try { final = (await fetchHostPlayalong()).host?.votes ?? live; } catch { /* use the last count on this panel */ }
-    const counts = ballot.map((_, index) => final[index] || 0);
-    // A tie is settled by chance, not by who was listed first.
-    const order = counts.map((votesFor, index) => ({ index, votesFor, coin: Math.random() })).sort((a, b) => b.votesFor - a.votesFor || a.coin - b.coin);
-    setNote(order[2] && order[1].votesFor === order[2].votesFor ? 'There was a tie for the last spot, so it went to a coin toss.' : '');
-    onChange({ phase: 'final', votes: counts, finalists: order.slice(0, 2).map(item => item.index), endsAt: null });
+    let final = ratings;
+    try { final = (await fetchHostPlayalong()).host?.ratings ?? ratings; } catch { /* use the last count on this panel */ }
+    const scored = ballot.map((_, index) => {
+      const { hot, not } = final[index] ?? { hot: 0, not: 0 };
+      return { index, hot, heat: percent(hot, hot + not), coin: Math.random() };
+    });
+    // Same heat goes to whoever has more votes, then to a coin toss.
+    const order = [...scored].sort((a, b) => b.heat - a.heat || b.hot - a.hot || a.coin - b.coin);
+    setNote(order[1].heat === order[2].heat && order[1].hot === order[2].hot ? 'There was a tie for the last spot, so it went to a coin toss.' : '');
+    onChange({ phase: 'final', heat: scored.map(item => item.heat), finalists: order.slice(0, 2).map(item => item.index), endsAt: null });
   }
 
   const clock = left === null ? '' : left ? ' · ' + left + 's left' : ' · Time’s up';
@@ -140,9 +150,9 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     {phase === 'write' && <>
       <p className="np-label">{count} in{clock} · {ballot.length} on the ballot</p>
       <div className="np-actions">
-        <button type="button" className="np-button" disabled={ballot.length < MIN_BALLOT} onClick={() => { setNote(''); setLive([]); setCount(0); onChange({ phase: 'vote', endsAt: Date.now() + VOTE_MS }); }}>{ballot.length < MIN_BALLOT ? 'Tap ' + (MIN_BALLOT - ballot.length) + ' more below' : 'Start the vote'}</button>
+        <button type="button" className="np-button" disabled={ballot.length < MIN_BALLOT} onClick={() => { setNote(''); setRatings([]); onChange({ phase: 'vote', current: 0, endsAt: Date.now() + VOTE_MS }); }}>{ballot.length < MIN_BALLOT ? 'Tap ' + (MIN_BALLOT - ballot.length) + ' more below' : 'Start hot or not'}</button>
       </div>
-      <p>Only you can see these. Tap 3 to 6 for the ballot.</p>
+      <p>Only you can see these. Tap 3 to 8. They go up one at a time, in this order.</p>
       <div className="sleigh-ideas">
         {ballot.filter(item => !ideas.some(idea => sameIdea(idea, item))).concat(ideas).map((idea, index) => {
           const on = ballot.some(item => sameIdea(item, idea));
@@ -157,14 +167,20 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     </>}
 
     {phase === 'vote' && <>
-      <p className="np-label">{count} {count === 1 ? 'vote' : 'votes'}{clock}</p>
-      <ol className="sleigh-tally">{ballot.map((idea, index) => <li key={index}><span>{idea.text}</span><strong>{live[index] || 0}</strong></li>)}</ol>
-      <button type="button" className="np-button" onClick={() => void finishVote()}>Send the top two to the guest</button>
+      <p className="np-label">Answer {current + 1} of {ballot.length}{clock}</p>
+      <p className="np-result">{ballot[current]?.text}</p>
+      {current + 1 < ballot.length
+        ? <button type="button" className="np-button" onClick={nextIdea}>Next answer</button>
+        : <button type="button" className="np-button" onClick={() => void finishVote()}>Send the top two to the guest</button>}
+      <ol className="sleigh-tally">{ballot.slice(0, current + 1).map((idea, index) => {
+        const { hot, not } = ratings[index] ?? { hot: 0, not: 0 };
+        return <li key={index}><span>{idea.text}</span><strong>{percent(hot, hot + not)}% of {hot + not}</strong></li>;
+      })}</ol>
     </>}
 
     {phase === 'final' && <>
       <p>Ask the guest, then tap their pick.</p>
-      <div className="np-actions">{finalists.map((index, i) => <button type="button" className="np-button" key={index} onClick={() => onChange({ phase: 'won', winner: index })}>{i ? 'B' : 'A'} · {ballot[index]?.text} ({votes[index] || 0})</button>)}</div>
+      <div className="np-actions">{finalists.map((index, i) => <button type="button" className="np-button" key={index} onClick={() => onChange({ phase: 'won', winner: index })}>{i ? 'B' : 'A'} · {ballot[index]?.text} ({heat[index] || 0}% hot)</button>)}</div>
     </>}
 
     {phase === 'won' && winner !== null && <>

@@ -3,18 +3,21 @@ import { prices, puzzles, sleighPrompts, surveys } from './catalog';
 
 export type ShowId = 'idle' | 'price' | 'feud' | 'wheel' | 'deal' | 'sleigh' | 'millionaire';
 
-/** ready: prompt only. write: ideas come in. vote: everyone picks two. final: the guest decides. */
+/** ready: prompt only. write: ideas come in. vote: one answer at a time, hot or not. final: the guest decides. */
 export type SleighPhase = 'ready' | 'write' | 'vote' | 'final' | 'won';
 export type SleighIdea = { text: string; name: string };
 export type SleighBoard = {
   phase: SleighPhase;
   ballot: SleighIdea[];
-  votes: number[];
+  /** The answer on screen during the vote. */
+  current: number;
+  /** Percent hot for each answer, set when the vote ends. */
+  heat: number[];
   finalists: number[];
   winner: number | null;
   endsAt: number | null;
 };
-export const freshSleigh = (): SleighBoard => ({ phase: 'ready', ballot: [], votes: [], finalists: [], winner: null, endsAt: null });
+export const freshSleigh = (): SleighBoard => ({ phase: 'ready', ballot: [], current: 0, heat: [], finalists: [], winner: null, endsAt: null });
 
 export type PlayBoard = {
   item?: string;
@@ -30,7 +33,8 @@ export type PlayBoard = {
   phase?: 'waiting' | 'playing' | 'offer' | 'done' | SleighPhase;
   prize?: number | null;
   ballot?: SleighIdea[];
-  votes?: number[];
+  current?: number;
+  heat?: number[];
   finalists?: number[];
   winner?: number | null;
 };
@@ -40,6 +44,7 @@ export type PlayTally = {
   letters?: Record<string, number>;
   deal?: number;
   no?: number;
+  hot?: number;
 };
 
 export type PlayMine = { value: string } | null;
@@ -48,7 +53,7 @@ export type PlayHost = {
   median?: number | null;
   guesses?: { value: string; count?: number }[];
   ideas?: SleighIdea[];
-  votes?: number[];
+  ratings?: { hot: number; not: number }[];
 };
 
 export type Playalong = {
@@ -99,20 +104,19 @@ export function buildSnapshot(gameId: string, board: BoardSnap) {
     return { gameId, round, epoch, board: { offer: board.offer, phase, prize: board.settled ? board.prize : null } };
   }
   if (gameId === 'sleigh') {
-    const { phase, ballot, votes, finalists, winner } = board.sleigh ?? freshSleigh();
+    const { phase, ballot, current, heat, finalists, winner } = board.sleigh ?? freshSleigh();
     const won = phase === 'won';
-    // Names stay off the phones until the guest has picked.
+    // Names stay off the phones until the guest has picked, and answers until their turn.
     return { gameId, round, epoch, board: {
-      prompt: sleighPrompts[round % sleighPrompts.length], phase, finalists, winner,
-      ballot: phase === 'ready' || phase === 'write' ? [] : ballot.map(({ text, name }) => ({ text, name: won ? name : '' })),
-      votes: phase === 'final' || won ? votes : [],
+      prompt: sleighPrompts[round % sleighPrompts.length], phase, current, heat, finalists, winner,
+      ballot: phase === 'ready' || phase === 'write' ? [] : ballot.map(({ text, name }, index) => ({ text: phase === 'vote' && index > current ? '' : text, name: won ? name : '' })),
     } };
   }
   return { gameId, round, epoch, board: {} };
 }
 
 /** Changes whenever a viewer's earlier answer stops applying. */
-export const playKey = (data: Playalong) => [data.gameId, data.round, data.epoch, data.board.offer ?? '', data.gameId === 'sleigh' ? data.board.phase : ''].join(':');
+export const playKey = (data: Playalong) => [data.gameId, data.round, data.epoch, data.board.offer ?? '', data.gameId === 'sleigh' ? `${data.board.phase}${data.board.phase === 'vote' ? data.board.current : ''}` : ''].join(':');
 
 async function readPlayalong(response: Response): Promise<Playalong> {
   const body = await response.json().catch(() => ({}));

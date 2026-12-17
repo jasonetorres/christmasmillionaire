@@ -8,6 +8,7 @@ const SLEIGH_ACTIONS = { write: 'idea', vote: 'vote' };
 // replaced North Pole Password, so it is stored under that id.
 const storedId = (gameId) => (gameId === 'sleigh' ? 'password' : gameId);
 const publicId = (gameId) => (gameId === 'password' ? 'sleigh' : gameId);
+const MAX_BALLOT = 8;
 const IDEA_SPLIT = '\u001f';
 
 function clip(value, max) {
@@ -57,14 +58,15 @@ function cleanBoard(gameId, board) {
   }
   if (gameId === 'sleigh') {
     const phase = ['ready', 'write', 'vote', 'final', 'won'].includes(src.phase) ? src.phase : 'ready';
-    const ballot = (Array.isArray(src.ballot) ? src.ballot : []).slice(0, 6)
+    const ballot = (Array.isArray(src.ballot) ? src.ballot : []).slice(0, MAX_BALLOT)
       .map((idea) => ({ text: cleanLine(idea?.text, 80), name: cleanLine(idea?.name, 24) }));
     const onBallot = (index) => Number.isInteger(index) && index >= 0 && index < ballot.length;
     return {
       prompt: clip(src.prompt, 180),
       phase,
       ballot,
-      votes: (Array.isArray(src.votes) ? src.votes : []).slice(0, 6).map((count) => clampInt(count, 0, 1000000)),
+      current: clampInt(src.current, 0, MAX_BALLOT - 1),
+      heat: (Array.isArray(src.heat) ? src.heat : []).slice(0, MAX_BALLOT).map((percent) => clampInt(percent, 0, 100)),
       finalists: (Array.isArray(src.finalists) ? src.finalists : []).filter(onBallot).slice(0, 2),
       winner: onBallot(src.winner) ? src.winner : null,
     };
@@ -99,6 +101,7 @@ async function getRow() {
 
 function bucketFor(row) {
   const epoch = String(row.epoch || 0);
+  if (row.game_id === 'sleigh' && row.board?.phase === 'vote') return `${epoch}:${row.board.current || 0}`;
   if (row.game_id === 'deal') {
     const offer = row.board && Number.isInteger(row.board.offer) ? row.board.offer : 'none';
     return `${epoch}:${offer}`;
@@ -137,16 +140,22 @@ function publicTally(gameId, rows) {
     }
     return tally;
   }
+  if (gameId === 'sleigh') return { count, hot: rows.find((row) => row.value === 'hot')?.count || 0 };
   return { count };
 }
 
-async function sleighExtras(row, grouped) {
+async function sleighExtras(row) {
   if (row.board?.phase === 'vote') {
-    const votes = (row.board.ballot || []).map(() => 0);
-    for (const { value, count } of grouped) {
-      for (const index of value.split(',')) if (Number(index) < votes.length) votes[Number(index)] += count;
-    }
-    return { votes };
+    const ratings = (row.board.ballot || []).map(() => ({ hot: 0, not: 0 }));
+    const rows = await query(
+      `SELECT split_part(bucket, ':', 2) AS idea, value, count(*)::int AS count
+       FROM playalong_entries
+       WHERE game_id = $1 AND round = $2 AND split_part(bucket, ':', 1) = $3 AND action = 'vote'
+       GROUP BY 1, 2`,
+      [storedId(row.game_id), row.round, String(row.epoch || 0)],
+    );
+    for (const { idea, value, count } of rows) if (ratings[Number(idea)]) ratings[Number(idea)][value] = count;
+    return { ratings };
   }
   if (row.board?.phase !== 'write') return {};
   const rows = await query(
@@ -163,7 +172,7 @@ async function sleighExtras(row, grouped) {
 }
 
 async function hostExtras(row, grouped) {
-  if (row.game_id === 'sleigh') return sleighExtras(row, grouped);
+  if (row.game_id === 'sleigh') return sleighExtras(row);
   const action = actionFor(row);
   if (!action) return {};
   if (row.game_id === 'price') {
@@ -290,12 +299,11 @@ function cleanPlay(row, action, value, name) {
     if (text.length < 2) throw new HttpError(400, 'Write something first');
     return text + IDEA_SPLIT + cleanLine(name, 24);
   }
-  const picks = String(value).split(',');
-  const size = (board.ballot || []).length;
-  if (picks.length !== 2 || picks[0] === picks[1] || !picks.every((pick) => /^[0-5]$/.test(pick) && Number(pick) < size)) {
-    throw new HttpError(400, 'Pick two');
-  }
-  return picks.sort().join(',');
+  // The phone names the answer it was showing, so a late tap cannot land on the next one.
+  const [idea, rating] = String(value).split(':');
+  if (!['hot', 'not'].includes(rating)) throw new HttpError(400, 'Choose hot or not');
+  if (Number(idea) !== board.current) throw new HttpError(409, 'That one’s done. Here comes the next.');
+  return rating;
 }
 
 export async function audienceAction(body) {
