@@ -178,6 +178,9 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
           </div>
         </div>
       </div>
+      {display && <div className="broadcast-letter-bank" aria-label="Called and available letters">
+        {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(char => <span key={char} className={board.letters.includes(char) ? 'is-called' : ''}>{char}</span>)}
+      </div>}
       {!display && !solved && <div className="np-controls">
         <button className="np-button" onClick={spin} disabled={board.spin !== null}>Spin</button>
         <p>Pick a consonant after spinning. Vowels cost 250 points.</p>

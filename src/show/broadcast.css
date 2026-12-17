@@ -465,6 +465,42 @@
   box-shadow: inset 0 1px #fff, 0 4px 0 #9fbd99;
 }
 .broadcast--wheel .np-letter.is-revealed::after { content: none; }
+.broadcast--wheel .broadcast-board { grid-template-rows: auto minmax(0, 1fr) auto; }
+.broadcast-letter-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 6px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  justify-self: center;
+}
+.broadcast-letter-bank span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 1px solid #c6dbcc;
+  border-radius: 8px;
+  background: #fffbed;
+  color: #254f55;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.broadcast-letter-bank span.is-called {
+  border-color: #c5d4c4;
+  background: #e7eee4;
+  color: #8aa08a;
+  text-decoration: line-through;
+}
+.broadcast--wheel .np-wheel {
+  width: 230px;
+  max-width: 100%;
+}
 
 /* Deal or No Sleigh */
 .broadcast--deal .broadcast-board { align-content: center; }
