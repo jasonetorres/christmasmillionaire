@@ -9,6 +9,7 @@ import { StreamAudienceQr, StreamBroadcastEffects, StreamInteractivePanel } from
 type GameId = typeof schedule[number]['id'];
 type RoomState = {
   gameId: GameId;
+  giveaway: boolean;
   live: boolean;
   liveStartedAt: number | null;
   standby: boolean;
@@ -24,6 +25,7 @@ const DEFAULT_SPONSORS = ['Laravel', 'Unkey', 'Mux', 'CoderHQ', 'WeMakeDevs', 'T
 const SPONSOR_MIGRATION_KEY = 'north-pole-level-up-sponsor-v1';
 const DEFAULT_STATE: RoomState = {
   gameId: 'price',
+  giveaway: false,
   live: false,
   liveStartedAt: null,
   standby: true,
@@ -36,9 +38,12 @@ const DEFAULT_STATE: RoomState = {
 };
 const lineup = schedule;
 const asGameId = (value: string): GameId => lineup.find(item => item.id === value)?.id ?? 'price';
-const hostPath = (id: GameId) => id === 'millionaire' ? '/hostjt' : '/games/' + id;
-const displayPath = (id: GameId) => id === 'millionaire' ? '/displayurl' : '/games/' + id + '?display=1';
-const embeddedDisplayPath = (id: GameId) => displayPath(id) + (id === 'millionaire' ? '?embed=1' : '&embed=1');
+const hostPath = (id: GameId, giveaway: boolean) => giveaway ? '/giveaway' : id === 'millionaire' ? '/hostjt' : '/games/' + id;
+const displayPath = (id: GameId, giveaway: boolean) => giveaway ? '/giveaway?display=1' : id === 'millionaire' ? '/displayurl' : '/games/' + id + '?display=1';
+const embeddedDisplayPath = (id: GameId, giveaway: boolean) => {
+  const path = displayPath(id, giveaway);
+  return path + (path.includes('?') ? '&' : '?') + 'embed=1';
+};
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 const scheduleStart = new Date('2026-12-18T14:00:00-05:00').getTime();
 const scheduleEnd = new Date('2026-12-18T20:00:00-05:00').getTime();
@@ -124,17 +129,17 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
   const percent = Math.max(0, Math.min(100, room.goal ? room.raised / room.goal * 100 : 0));
   const overlayChanged = (event: ChangeEvent<HTMLInputElement>) => update({ tiltifyOverlayUrl: event.target.value.trim() });
   useEffect(() => {
-    const send = () => publishGame(room.gameId);
+    const send = () => publishGame(room.giveaway ? 'idle' : room.gameId);
     send();
     window.addEventListener('north-pole-host-code', send);
     return () => window.removeEventListener('north-pole-host-code', send);
-  }, [room.gameId]);
+  }, [room.gameId, room.giveaway]);
 
   return <main className="studio-shell">
     <header className="studio-topbar">
       <Link to="/" className="studio-brand"><span className="studio-mark">✦</span><span>Christmas Game Night<small>SHOW CONTROL</small></span></Link>
       <div className="studio-topmeta"><span className="studio-clock">{clock.clock}</span><span className={room.live ? 'studio-live is-live' : 'studio-live'}><i />{room.live ? 'LIVE' : 'STANDBY'}</span></div>
-      <a className="studio-open-display" href="/stream/display" target="_blank" rel="noreferrer">Open stream display</a>
+      <a className="studio-open-display" href="/stream/display" target="north-pole-stream-display">Open stream display</a>
     </header>
 
     <div className="studio-body">
@@ -148,35 +153,42 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
           <div className="studio-card-title"><div><p className="studio-kicker">DECEMBER 18 LINEUP</p><h2>Six games</h2></div></div>
           <div className="studio-lineup">
             {lineup.map((item, index) => (
-              <button key={item.id} type="button" className={'studio-lineup-item' + (item.id === room.gameId ? ' is-selected' : '')} onClick={() => update({ gameId: item.id, standby: false })}>
+              <button key={item.id} type="button" className={'studio-lineup-item' + (item.id === room.gameId && !room.giveaway ? ' is-selected' : '')} onClick={() => update({ gameId: item.id, giveaway: false, standby: false })}>
                 <span className="studio-lineup-index">{String(index + 1).padStart(2, '0')}</span>
                 <span className="studio-lineup-icon" aria-hidden="true">{item.icon}</span>
                 <span className="studio-lineup-copy"><strong>{item.name}</strong><small>{item.time}</small></span>
-                <span className="studio-lineup-status">{item.id === room.gameId ? 'NOW' : 'READY'}</span>
+                <span className="studio-lineup-status">{item.id === room.gameId && !room.giveaway ? 'NOW' : 'READY'}</span>
               </button>
             ))}
+            <button type="button" className={'studio-lineup-item' + (room.giveaway ? ' is-selected' : '')} onClick={() => update({ giveaway: true, standby: false })}>
+              <span className="studio-lineup-index">+</span>
+              <span className="studio-lineup-icon" aria-hidden="true">🎁</span>
+              <span className="studio-lineup-copy"><strong>Giveaway spinner</strong><small>Every hour</small></span>
+              <span className="studio-lineup-status">{room.giveaway ? 'NOW' : 'READY'}</span>
+            </button>
           </div>
         </section>
 
         <div className="studio-stage-card">
           <div className="studio-card-head">
-            <div><p className="studio-kicker">CURRENT SEGMENT · {active.time}</p><h2>{active.icon} {active.name}</h2></div>
+            <div><p className="studio-kicker">CURRENT SEGMENT · {active.time}</p><h2>{room.giveaway ? '🎁 Giveaway' : active.icon + ' ' + active.name}</h2></div>
             <label className="studio-select-label">Now playing
-              <select value={room.gameId} onChange={event => update({ gameId: asGameId(event.target.value), standby: false })}>
+              <select value={room.gameId} onChange={event => update({ gameId: asGameId(event.target.value), giveaway: false, standby: false })}>
                 {lineup.map(item => <option key={item.id} value={item.id}>{item.name} · {item.time}</option>)}
               </select>
             </label>
           </div>
           <div className="studio-buttons">
             <button className="studio-button studio-button-live" onClick={() => update({ live: true, liveStartedAt: room.liveStartedAt ?? Date.now(), standby: false })}>Go live</button>
+            <button className="studio-button studio-button-giveaway" onClick={() => update({ giveaway: !room.giveaway, standby: false })}>{room.giveaway ? 'Back to ' + active.name : 'Giveaway spinner'}</button>
             <button className="studio-button" onClick={() => update({ live: false, liveStartedAt: null, standby: true })}>Standby screen</button>
             <button className="studio-button studio-button-quiet" onClick={() => {
               const index = lineup.findIndex(item => item.id === room.gameId);
-              update({ gameId: lineup[(index + 1) % lineup.length].id, standby: false });
+              update({ gameId: lineup[(index + 1) % lineup.length].id, giveaway: false, standby: false });
             }}>Next hour</button>
-            <a className="studio-button studio-button-quiet" href={displayPath(room.gameId)} target="_blank" rel="noreferrer">Preview game</a>
+            <a className="studio-button studio-button-quiet" href={displayPath(room.gameId, room.giveaway)} target="_blank" rel="noreferrer">Preview screen</a>
           </div>
-          <div className="studio-game-frame"><iframe key={room.gameId} src={hostPath(room.gameId)} title={active.name + ' host controls'} /></div>
+          <div className="studio-game-frame"><iframe key={room.giveaway ? 'giveaway' : room.gameId} src={hostPath(room.gameId, room.giveaway)} title={(room.giveaway ? 'Giveaway' : active.name) + ' host controls'} /></div>
           <p className="studio-helper">Game controls are embedded here. Updates sync to the game view inside the stream display.</p>
         </div>
 
@@ -213,7 +225,7 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
 
         
 
-        <div className="studio-note"><span>↗</span><p><strong>One browser, two pages.</strong> Keep this control room open. Put <a href="/stream/display" target="_blank" rel="noreferrer">the stream display</a> into VideoRC as the full-screen source.</p></div>
+        <div className="studio-note"><span>↗</span><p><strong>Share one window.</strong> Share only <a href="/stream/display" target="north-pole-stream-display">the stream display</a>, once. Every game and the giveaway spinner open inside it when you pick them here. Keep both pages in the same browser, and keep this one off the stream.</p></div>
       </aside>
     </div>
   </main>;
@@ -223,12 +235,12 @@ function StreamDisplay({ room }: { room: RoomState }) {
   const active = lineup.find(item => item.id === room.gameId) ?? lineup[0];
   if (needsStageShell()) return <BroadcastStageShell />;
 
-  return <main className={"stream-display stream-display-" + room.gameId}>
+  return <main className={"stream-display stream-display-" + (room.giveaway ? 'giveaway' : room.gameId)}>
     
     <div className="stream-display-game">
       {room.standby
         ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
-        : <iframe key={room.gameId} src={embeddedDisplayPath(room.gameId)} title={active.name + ' broadcast view'} allow="autoplay; microphone" />}
+        : <iframe key={room.giveaway ? 'giveaway' : room.gameId} src={embeddedDisplayPath(room.gameId, room.giveaway)} title={(room.giveaway ? 'Giveaway' : active.name) + ' broadcast view'} allow="autoplay; microphone" />}
     </div>
 
     <StreamAudienceQr />

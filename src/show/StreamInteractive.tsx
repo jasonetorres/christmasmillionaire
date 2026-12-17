@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { castVote, getHostCode, setHostCode, useGameState } from '../lib/api';
 import { getActorKey } from '../lib/audience';
-import { installStreamSantaSpeaker, unlockStreamSanta } from '../lib/santaCall';
+import { GiveawayEntryCard } from './Giveaway';
 import { AudiencePoll, PlayalongPanel } from './AudiencePlay';
 
 type EventType = 'emoji' | 'message' | 'sound';
@@ -184,8 +184,6 @@ export function StreamBroadcastEffects() {
     return () => { mounted = false; window.clearInterval(timer); window.removeEventListener('storage', receiveLocal); };
   }, []);
 
-  useEffect(() => installStreamSantaSpeaker(), []);
-
   async function enableSound() {
     const AudioContextType = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextType) return;
@@ -193,7 +191,6 @@ export function StreamBroadcastEffects() {
     await audio.resume();
     context.current = audio;
     setSoundReady(true);
-    await unlockStreamSanta();
   }
 
   return <>
@@ -272,6 +269,7 @@ export function StreamAudiencePage() {
   return <main className="stream-audience-page">
     <div className="stream-audience-card">
       <div className="stream-audience-brand"><span>✦</span><small>CHRISTMAS GAME NIGHT</small></div>
+      <GiveawayEntryCard />
       {open && question ? <AudiencePoll question={question.question} choices={choices} votes={votes} voted={voted} busy={voteBusy} notice={voteNotice} onVote={(letter) => void vote(letter)} /> : <PlayalongPanel onActive={setPlaying} />}
       {(open || playing) && <p className="studio-kicker stream-react-label">Send a reaction</p>}
       <div className="stream-audience-grid">{EMOJI.map(emoji => <button key={emoji} type="button" className={selected === emoji ? 'is-selected' : ''} disabled={busy} onClick={() => void react(emoji)} aria-label={'Send ' + emoji}>{emoji}</button>)}</div>

@@ -5,6 +5,7 @@ import Display from './Pages/Display';
 import Vote from './Pages/Vote';
 import Santa from './Pages/Santa';
 import GameRoute from './show/GameRoute';
+import GiveawayRoute from './show/Giveaway';
 import StreamHub from './show/StreamHub';
 import { StreamAudiencePage } from './show/StreamInteractive';
 import './show/stream.css';
@@ -24,6 +25,7 @@ function App() {
         <Route path="/stream" element={<StreamHub />} />
         <Route path="/stream/display" element={<StreamHub />} />
         <Route path="/react" element={<StreamAudiencePage />} />
+        <Route path="/giveaway" element={<GiveawayRoute />} />
         <Route path="/games/:id" element={<GameRoute />} />
         <Route path="/displayurl" element={<Display />} />
         <Route element={<MillionaireLayout />}>

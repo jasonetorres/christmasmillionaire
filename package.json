@@ -15,6 +15,7 @@
         "seed": "node scripts/seed-questions.mjs"
     },
     "dependencies": {
+        "@elevenlabs/client": "1.39.1",
         "@neondatabase/serverless": "^1.2.0",
         "lucide-react": "^0.344.0",
         "pg": "^8.23.1",
