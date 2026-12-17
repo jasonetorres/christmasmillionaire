@@ -1,37 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { puzzles } from './catalog';
 import './broadcast.css';
 
 const SPIN_CLIP = '/wheel-spin.mp3';
 const DING_CLIP = '/wheel-letter-ding.mp3';
-const BOARD_KEY = 'north-pole-board-v1:wheel';
-const ROOM_KEY = 'north-pole-stream-room-v1';
 
 type ClipName = 'spin' | 'ding';
-
-type WheelSnapshot = { rotation: number; letters: string[]; round: number };
-
-function readWheel(): WheelSnapshot {
-  try {
-    const saved = JSON.parse(localStorage.getItem(BOARD_KEY) || 'null');
-    const letters = Array.isArray(saved?.letters) ? saved.letters.filter((item: unknown) => typeof item === 'string') : [];
-    return { rotation: Number(saved?.rotation) || 0, letters, round: Number(saved?.round) || 0 };
-  } catch {
-    return { rotation: 0, letters: [], round: 0 };
-  }
-}
-
-function wheelOnThisPage() {
-  const path = window.location.pathname;
-  if (/\/games\/wheel\/?$/.test(path)) return true;
-  if (!path.endsWith('/stream/display')) return false;
-  try {
-    const room = JSON.parse(localStorage.getItem(ROOM_KEY) || 'null');
-    return Boolean(room && room.gameId === 'wheel' && !room.standby);
-  } catch {
-    return false;
-  }
-}
 
 export function WheelBroadcastAudio({ rotation, letters, phrase }: { rotation: number; letters: string[]; phrase: string }) {
   const spinRef = useRef<HTMLAudioElement>(null);
@@ -101,23 +74,4 @@ export function WheelBroadcastAudio({ rotation, letters, phrase }: { rotation: n
       </svg>
     </button>}
   </>;
-}
-
-export function WheelStageAudio() {
-  const [onAir, setOnAir] = useState(false);
-  const [board, setBoard] = useState<WheelSnapshot>(readWheel);
-
-  useEffect(() => {
-    const sync = () => {
-      setOnAir(wheelOnThisPage());
-      setBoard(readWheel());
-    };
-    sync();
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-
-  if (!onAir) return null;
-  const phrase = puzzles[((board.round % puzzles.length) + puzzles.length) % puzzles.length][1];
-  return <WheelBroadcastAudio rotation={board.rotation} letters={board.letters} phrase={phrase} />;
 }
