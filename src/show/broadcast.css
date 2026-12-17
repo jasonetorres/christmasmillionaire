@@ -356,7 +356,7 @@
 .broadcast--wheel .broadcast-game-kicker { justify-self: center; }
 .broadcast-wheel-stage {
   display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.15fr);
   gap: clamp(18px, 3vw, 52px);
   align-items: center;
   width: 100%;
@@ -364,10 +364,14 @@
 }
 .broadcast--wheel .np-wheel-wrap {
   place-self: center;
+  width: 100%;
+  max-width: var(--wheel-size);
   filter: drop-shadow(0 20px 22px #173f4530);
 }
-.broadcast--wheel .np-wheel {
+.broadcast--wheel {
   --wheel-size: clamp(230px, min(29vw, 48svh), 470px);
+}
+.broadcast--wheel .np-wheel {
   width: var(--wheel-size);
   max-width: 100%;
   border: clamp(8px, .8vw, 14px) solid #254f55;
@@ -404,14 +408,14 @@
   border: 0;
   background: none;
   box-shadow: none;
-  color: #102e36;
+  color: #1a0c06;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: clamp(24px, 2.5vw, 36px);
+  font-weight: 900;
+  letter-spacing: 0;
   line-height: 1;
   text-align: center;
-  text-shadow: none;
+  text-shadow: 0 0 1px #fffdf8, 1px 0 0 #fffdf8, -1px 0 0 #fffdf8, 0 1px 0 #fffdf8, 0 -1px 0 #fffdf8;
   white-space: nowrap;
   translate: none;
   transform-origin: center;
@@ -506,10 +510,6 @@
   background: #e7eee4;
   color: #8aa08a;
   text-decoration: line-through;
-}
-.broadcast--wheel .np-wheel {
-  width: 230px;
-  max-width: 100%;
 }
 
 /* Deal or No Sleigh */
