@@ -111,18 +111,18 @@ export default function Display() {
 
             {game.active_lifeline === 'audience' && (
               <div className="np-panel broadcast-audience">
-                <h3 className="text-2xl font-bold np-ink text-center mb-6">👥 Ask the Audience Results</h3>
-                <div className="grid grid-cols-4 gap-4">
+                <h3>👥 Ask the Audience Results</h3>
+                <div className="broadcast-audience-bars">
                   {(['A', 'B', 'C', 'D'] as const).map((answer) => (
-                    <div key={answer} className="text-center">
-                      <div className="text-3xl font-bold np-ink mb-2">{percent(votes[answer])}%</div>
-                      <div className="bg-[#d9efc8] h-32 relative rounded-lg overflow-hidden border-2 border-[#fbd475]">
+                    <div key={answer} className="broadcast-audience-col">
+                      <div className="broadcast-audience-pct">{percent(votes[answer])}%</div>
+                      <div className="broadcast-audience-track">
                         <div
-                          className="absolute bottom-0 w-full bg-gradient-to-t from-yellow-400 to-yellow-300 transition-all duration-500"
+                          className="broadcast-audience-fill"
                           style={{ height: `${percent(votes[answer])}%` }}
                         />
                       </div>
-                      <div className="text-xl font-bold np-ink mt-2">{answer}</div>
+                      <div className="broadcast-audience-letter">{answer}</div>
                     </div>
                   ))}
                 </div>
