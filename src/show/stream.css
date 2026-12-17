@@ -541,6 +541,49 @@
 .stream-audience-grid button:disabled { cursor:wait; }
 .stream-audience-notice { min-height:24px; margin:20px 0 7px; color:#397b63; font-size:13px; font-weight:700; line-height:1.5; }
 .stream-audience-footer { color:#66847d; font-size:11px; line-height:1.5; }
+.stream-play { display:grid; gap:12px; }
+.stream-play h1 { font-size:clamp(30px,8vw,46px); }
+.stream-play .stream-audience-intro { margin:0; }
+.stream-react-label { margin:22px 0 12px; }
+.stream-play-prompt { margin:0; font-size:18px; font-weight:800; line-height:1.35; letter-spacing:-.03em; }
+.stream-play-meta,.stream-play-mine,.stream-play-crowd { margin:0; color:#52766e; font-size:13px; font-weight:700; line-height:1.45; }
+.stream-play-result { margin:0; color:#397b63; font-size:14px; font-weight:800; line-height:1.45; }
+.stream-play-form { display:grid; gap:8px; }
+.stream-play-form label { display:grid; gap:6px; color:#50736d; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.stream-play-form input {
+  min-height:48px; box-sizing:border-box; padding:12px 14px; border:1px solid #bdd4ce; border-radius:14px;
+  color:#254f55; background:#fff; font:700 16px 'JetBrains Mono',monospace; letter-spacing:0; text-transform:none;
+}
+.stream-play-form button,.stream-deal-buttons button,.stream-poll-list button {
+  min-height:48px; border:1px solid #c6dbcc; border-radius:14px; color:#254f55; background:#edf6e7;
+  box-shadow:0 4px 0 #c6dbcc; font:800 15px 'JetBrains Mono',monospace; cursor:pointer;
+}
+.stream-play-form button:disabled,.stream-deal-buttons button:disabled,.stream-poll-list button:disabled { cursor:wait; opacity:.7; }
+.stream-letter-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.stream-letter-grid button {
+  min-height:40px; border:1px solid #c6dbcc; border-radius:10px; color:#254f55; background:#fff;
+  font:800 13px 'JetBrains Mono',monospace; cursor:pointer;
+}
+.stream-letter-grid button.is-selected,.stream-deal-buttons button.is-selected { background:#fff0d1; box-shadow:0 4px 0 #e8d7a2; }
+.stream-letter-grid button:disabled { color:#9aada8; background:#f3f6f2; cursor:default; }
+.stream-deal-buttons { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stream-deal-buttons button.is-no { color:#fff; background:#b53336; border-color:#8e2428; box-shadow:0 4px 0 #8e2428; }
+.stream-split { height:10px; overflow:hidden; border-radius:999px; background:#b53336; }
+.stream-split span { display:block; height:100%; background:#397b63; }
+.stream-clues { display:flex; flex-wrap:wrap; gap:8px; }
+.stream-clues span,.stream-clues p { margin:0; padding:8px 10px; border-radius:999px; background:#edf6e7; color:#254f55; font-size:13px; font-weight:800; }
+.stream-poll-list,.stream-poll-results { display:grid; gap:10px; }
+.stream-poll-list button { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; text-align:left; }
+.stream-poll-list button b,.stream-poll-result-top b {
+  display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px;
+  color:#fff; background:#b53336; font-size:16px;
+}
+.stream-poll-list button span,.stream-poll-result-top span { flex:1; line-height:1.3; }
+.stream-poll-result-top { display:flex; align-items:center; gap:10px; }
+.stream-poll-result-top strong { font-size:14px; }
+.stream-poll-track { height:8px; margin:6px 0 0 46px; overflow:hidden; border-radius:999px; background:#e7f2df; }
+.stream-poll-track i { display:block; height:100%; background:#397b63; }
+.np-audience-pulse { margin:14px 0 0; padding:10px 12px; border-radius:12px; background:#edf6e7; color:#254f55; font-size:14px; font-weight:800; }
 @media(max-width:900px) {
   .studio-interactive-card { grid-column:1/-1; }
 }
@@ -616,8 +659,34 @@
 .stream-bottom-dock,
 .stream-display-goal { display: none; }
 .stream-enable-sound {
-  top: 10px;
-  right: 12px;
+  top: 14px;
+  right: auto;
   bottom: auto;
-  left: auto;
+  left: calc(100% - var(--safe-right) + 10px);
 }
+
+/* One play-along code, in the top of the right column StreamYard uses for chat. */
+.stream-audience-qr {
+  position: absolute;
+  z-index: 4;
+  top: var(--safe-top);
+  right: 18px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 196px;
+  margin: 0;
+  padding: 8px 8px 7px;
+  border: 1px solid #c6dbcc;
+  border-radius: 16px;
+  background: #fffbed;
+  box-shadow: 0 4px 0 #387f8529;
+  text-align: center;
+  pointer-events: none;
+}
+.stream-qr-code { display: grid; place-items: center; line-height: 0; }
+.stream-qr-code svg { width: 112px; height: 112px; }
+.stream-qr-copy { display: grid; gap: 2px; }
+.stream-qr-copy strong { color: #254f55; font-size: 11px; font-weight: 800; line-height: 1.2; }
+.stream-qr-copy span { color: #3c6b60; font-size: 8px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }

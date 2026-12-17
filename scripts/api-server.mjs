@@ -8,6 +8,7 @@ import { POST as postHangup } from '../api/phone/hangup.js';
 import { POST as postSanta } from '../api/santa-chat.js';
 import { GET as getSantaToken } from '../api/santa-token.js';
 import { GET as getStreamEvents, POST as postStreamEvent } from '../api/stream-events.js';
+import { GET as getPlayalong, POST as postPlayalong } from '../api/playalong.js';
 
 loadEnv();
 
@@ -21,6 +22,8 @@ const routes = new Map([
   ['GET /api/santa-token', getSantaToken],
   ['GET /api/stream-events', getStreamEvents],
   ['POST /api/stream-events', postStreamEvent],
+  ['GET /api/playalong', getPlayalong],
+  ['POST /api/playalong', postPlayalong],
 ]);
 
 function toRequest(req) {

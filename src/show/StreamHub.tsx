@@ -3,7 +3,8 @@ import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { schedule } from './catalog';
 import { BroadcastStageShell, needsStageShell } from './BroadcastStage';
-import { StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
+import { publishGame } from './playalong';
+import { StreamAudienceQr, StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
 
 type GameId = typeof schedule[number]['id'];
 type RoomState = {
@@ -122,6 +123,12 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
   const active = lineup.find(item => item.id === room.gameId) ?? lineup[0];
   const percent = Math.max(0, Math.min(100, room.goal ? room.raised / room.goal * 100 : 0));
   const overlayChanged = (event: ChangeEvent<HTMLInputElement>) => update({ tiltifyOverlayUrl: event.target.value.trim() });
+  useEffect(() => {
+    const send = () => publishGame(room.gameId);
+    send();
+    window.addEventListener('north-pole-host-code', send);
+    return () => window.removeEventListener('north-pole-host-code', send);
+  }, [room.gameId]);
 
   return <main className="studio-shell">
     <header className="studio-topbar">
@@ -224,6 +231,7 @@ function StreamDisplay({ room }: { room: RoomState }) {
         : <iframe key={room.gameId} src={embeddedDisplayPath(room.gameId)} title={active.name + ' broadcast view'} allow="autoplay; microphone" />}
     </div>
 
+    <StreamAudienceQr />
     <StreamBroadcastEffects />
 
     {room.tiltifyOverlayUrl && <iframe className="stream-tiltify-overlay" src={room.tiltifyOverlayUrl} title="Live Tiltify overlay" />}

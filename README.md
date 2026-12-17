@@ -11,7 +11,7 @@ The site is a Vite + React app on Vercel. The browser never talks to the databas
 | `/` | Welcome and the six-game lineup, 2:00–8:00 PM ET |
 | `/stream` | Show control room for the host. Lineup, go-live, fundraiser, and sound cues |
 | `/stream/display` | Main 1280×720 broadcast for StreamYard. Standby, the current game, chat lane, and goal |
-| `/react` | Audience phones. Reactions that fly across the stream display |
+| `/react` | Audience phones. The page the stream QR opens. Reactions, the Ask the Audience poll while that lifeline is open, and a play-along for the other five games |
 | `/games/price` | Host board for The Price Is Merry, 2:00–3:00 PM ET |
 | `/games/feud` | Host board for Holiday Family Feud, 3:00–4:00 PM ET |
 | `/games/wheel` | Host board for Wheel of Winter, 4:00–5:00 PM ET |
@@ -20,10 +20,10 @@ The site is a Vite + React app on Vercel. The browser never talks to the databas
 | `/games/:id?display=1` | 1280×720 stream view for that game |
 | `/hostjt` | Christmas Millionaire host controls, 7:00–8:00 PM ET. Asks for the host code, then calls `/api/host` |
 | `/displayurl` | Christmas Millionaire 1280×720 stream view. Polls `/api/state` every 2 seconds |
-| `/vote` | Millionaire audience phones. QR code on the display points here |
+| `/vote` | Older Millionaire vote page. The stream QR uses `/react`, which posts to the same `/api/votes` route |
 | `/santa` | Standalone Santa call. Same findsanta.app voice as Phone a Friend |
 
-The five hourly games keep their boards in this browser. They render with no database. Host messages and sound cues do too: if `DATABASE_URL` is missing, the control room sends them to the open stream display in the same browser. Viewer reactions from other phones need the database.
+The five hourly games keep their boards in this browser. They render with no database. Host messages and sound cues do too: if `DATABASE_URL` is missing, the control room sends them to the open stream display in the same browser. Viewer reactions, Ask the Audience votes, and the play-along from other phones need the database. The control room publishes which game is live after the stream host code is saved, and each host board publishes the public prompt (never the password, the unrevealed survey answers, or a price before it is revealed).
 
 ## Environment variables
 
@@ -43,7 +43,7 @@ Copy `.env.example` to `.env` for local commands. `npm run db:migrate`, `npm run
 
 ## Database
 
-Two idempotent migrations. `db/migrations/001_schema.sql` creates:
+Three idempotent migrations. `db/migrations/001_schema.sql` creates:
 
 - `trivia_questions`
 - `game_state`
@@ -51,6 +51,8 @@ Two idempotent migrations. `db/migrations/001_schema.sql` creates:
 - `emoji_reactions`
 
 `db/migrations/002_stream_overlay_events.sql` creates `stream_overlay_events` for audience reactions, on-screen messages, and sound cues that come from other devices.
+
+`db/migrations/003_playalong.sql` creates `show_playalong` and `playalong_entries` for the phone play-along on `/react`. Millionaire A–D votes stay in `audience_votes`.
 
 ```bash
 npm run db:migrate
@@ -94,10 +96,11 @@ Open `/`. Host Panel asks for `HOST_CODE`. Display and Vote update from the data
 
 1. Open `/displayurl` on the stream PC.
 2. Open `/hostjt` on a phone or laptop that stays off camera, and enter the host code.
-3. The display QR code sends the audience to `/vote`.
+3. `/stream/display` shows one QR in the top right, above the chat column. It opens `/react`. There is no second code, and the partner ticker and donation goal stay off the broadcast.
 4. Start New Game. Questions go from level 1 to level 15.
 5. Lifelines, once each: 50/50, Phone a Friend, Ask the Audience.
-6. Emoji reactions on `/vote` work whenever a game is in progress. Votes are accepted only while Ask the Audience is the active lifeline.
+6. Emoji reactions on `/react` work throughout the show. Ask the Audience votes are accepted on that same page, and on `/vote`, only while that lifeline is open. Both pages post to `/api/votes`, which is what the broadcast bars read.
+7. Save the stream host code in the control room so `/react` follows the lineup. The other games then take a bid, a survey answer, a letter, a deal vote, or a one-word password guess. Those stay off the broadcast. The host board shows the tally.
 
 ## Later: landing page, chat votes, donation lifelines
 

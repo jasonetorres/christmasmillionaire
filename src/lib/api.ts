@@ -32,6 +32,7 @@ export function getHostCode() {
 
 export function setHostCode(code: string) {
   sessionStorage.setItem(HOST_CODE_KEY, code);
+  window.dispatchEvent(new Event('north-pole-host-code'));
 }
 
 export function clearHostCode() {

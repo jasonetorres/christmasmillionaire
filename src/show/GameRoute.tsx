@@ -3,8 +3,10 @@ import { FeudStrikeFlash } from './FeudStrikeFlash';
 import { WheelBroadcastAudio } from './WheelBroadcastAudio';
 import type { FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { PlayalongHostPulse } from './AudiencePlay';
 import { BroadcastFrame } from './BroadcastFrame';
 import { passwords, prices, puzzles, shows, surveys } from './catalog';
+import { publishSnapshot } from './playalong';
 
 type Game = typeof shows[number]['id'];
 type Board = {
@@ -25,6 +27,7 @@ type Board = {
   offer: number | null;
   offers: number[];
   prize: number | null;
+  epoch: number;
 };
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 const prizes = [100, 500, 1000, 2500, 5000, 7500, 10000, 20000, 30000, 50000, 75000, 100000];
@@ -34,6 +37,7 @@ const clean = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, '');
 const initial = (round = 0, scores = [0, 0]): Board => ({
   round, scores, clues: [], team: round % 2, strikes: 0, revealed: [], guesses: [], settled: false,
   letters: [], spin: null, rotation: 0, message: '', gifts: [], held: null, offer: null, offers: [], prize: null,
+  epoch: Date.now(),
 });
 
 export default function GameRoute() {
@@ -49,11 +53,28 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
   const [board, setBoard] = useState<Board>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null');
-      return saved ? { ...initial(), ...saved, offers: saved.offers ?? [] } : initial();
+      if (!saved) return initial();
+      const epoch = typeof saved.epoch === 'number' ? saved.epoch : Date.now();
+      const next = { ...initial(), ...saved, offers: saved.offers ?? [], epoch };
+      if (typeof saved.epoch !== 'number') {
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* keep the board in memory */ }
+      }
+      return next;
     } catch { return initial(); }
   });
   const [entry, setEntry] = useState('');
   const [storageError, setStorageError] = useState(false);
+
+  useEffect(() => {
+    if (display) return undefined;
+    const send = () => publishSnapshot(show.id, board);
+    const timer = window.setTimeout(send, 200);
+    window.addEventListener('north-pole-host-code', send);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('north-pole-host-code', send);
+    };
+  }, [display, show.id, board]);
 
   useEffect(() => {
     const receive = (event: StorageEvent) => {
@@ -332,6 +353,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     <section className="np-panel np-board">
       {games[show.id]()}
       <p role="status" className="np-status">{board.message}</p>
+      <PlayalongHostPulse gameId={show.id} />
     </section>
   </main>;
 }

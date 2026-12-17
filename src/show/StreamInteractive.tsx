@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { getHostCode, setHostCode } from '../lib/api';
+import { QRCodeSVG } from 'qrcode.react';
+import { castVote, getHostCode, setHostCode, useGameState } from '../lib/api';
+import { getActorKey } from '../lib/audience';
 import { installStreamSantaSpeaker, unlockStreamSanta } from '../lib/santaCall';
+import { AudiencePoll, PlayalongPanel } from './AudiencePlay';
 
 type EventType = 'emoji' | 'message' | 'sound';
 type StreamEvent = { id: string; event_type: EventType; value: string; created_at: string };
@@ -13,14 +16,16 @@ const SOUNDS = [
   { id: 'cheer', label: 'Cheer' },
 ] as const;
 
-function getActorKey() {
-  const key = 'north-pole-stream-actor-v1';
-  let value = localStorage.getItem(key);
-  if (!value) {
-    value = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : 'guest-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem(key, value);
-  }
-  return value;
+export function StreamAudienceQr() {
+  const path = '/react';
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const host = typeof window === 'undefined' ? '' : window.location.host;
+  const url = origin + path;
+  const shortUrl = (host || path) + (host ? path : '');
+  return <aside className="stream-audience-qr" aria-label="Scan to play along">
+    <div className="stream-qr-code"><QRCodeSVG value={url || path} size={112} bgColor="#fffbed" fgColor="#254f55" level="M" /></div>
+    <div className="stream-qr-copy"><strong>Scan to play along</strong><span>{shortUrl}</span></div>
+  </aside>;
 }
 
 async function publishEvent(type: EventType, value: string, actorKey: string, hostCode?: string) {
@@ -94,6 +99,7 @@ export function StreamInteractivePanel() {
     <label className="studio-host-code">Stream host code
       <input type="password" autoComplete="current-password" value={hostCode} onChange={event => { setCode(event.target.value); setHostCode(event.target.value); }} placeholder="Use the same code as the Millionaire host panel" />
     </label>
+    <small className="studio-muted">Phones follow the lineup after this code is saved.</small>
     <div className="studio-interactive-status" aria-live="polite">{notice || 'Messages and sound cues are sent to the open stream display.'}</div>
   </section>;
 }
@@ -203,11 +209,29 @@ export function StreamBroadcastEffects() {
   </>;
 }
 
+const CHOICES = ['A', 'B', 'C', 'D'] as const;
+
 export function StreamAudiencePage() {
+  const { snapshot, setSnapshot } = useGameState();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('Tap a reaction to send it to the stream.');
   const [selected, setSelected] = useState('');
+  const [playing, setPlaying] = useState(false);
+  const [voteBusy, setVoteBusy] = useState(false);
+  const [voteNotice, setVoteNotice] = useState('');
+  const [votedId, setVotedId] = useState('');
   const actorKey = useRef(getActorKey());
+  const game = snapshot?.game ?? null;
+  const question = game?.current_question ?? null;
+  const gameId = game?.id ?? '';
+  const removed = new Set(game?.removed_answers || []);
+  const open = Boolean(question && game?.game_status === 'question_shown' && game.active_lifeline === 'audience');
+  const voted = Boolean(gameId && votedId === gameId);
+  const votes = snapshot?.votes ?? { A: 0, B: 0, C: 0, D: 0 };
+
+  useEffect(() => {
+    if (gameId && sessionStorage.getItem('christmasaire-audience-vote') === gameId) setVotedId(gameId);
+  }, [gameId]);
 
   async function react(emoji: string) {
     if (busy) return;
@@ -224,12 +248,32 @@ export function StreamAudiencePage() {
     }
   }
 
+  async function vote(letter: typeof CHOICES[number]) {
+    if (!gameId || voteBusy || voted) return;
+    setVoteBusy(true);
+    setVoteNotice('');
+    try {
+      setSnapshot(await castVote(letter));
+      sessionStorage.setItem('christmasaire-audience-vote', gameId);
+      setVotedId(gameId);
+      setVoteNotice('Your vote is on the board.');
+    } catch (error) {
+      setVoteNotice(error instanceof Error ? error.message : 'Could not send that vote.');
+    } finally {
+      setVoteBusy(false);
+    }
+  }
+
+  const choices = question ? CHOICES.filter((letter) => !removed.has(letter)).map((letter) => ({
+    letter,
+    text: { A: question.answer_a, B: question.answer_b, C: question.answer_c, D: question.answer_d }[letter],
+  })) : [];
+
   return <main className="stream-audience-page">
     <div className="stream-audience-card">
       <div className="stream-audience-brand"><span>✦</span><small>CHRISTMAS GAME NIGHT</small></div>
-      <p className="studio-kicker">THE CROWD IS PART OF THE SHOW</p>
-      <h1>Send a little joy<br />to the stream.</h1>
-      <p className="stream-audience-intro">Choose a reaction. It’ll fly across the live display for everyone to see.</p>
+      {open && question ? <AudiencePoll question={question.question} choices={choices} votes={votes} voted={voted} busy={voteBusy} notice={voteNotice} onVote={(letter) => void vote(letter)} /> : <PlayalongPanel onActive={setPlaying} />}
+      {(open || playing) && <p className="studio-kicker stream-react-label">Send a reaction</p>}
       <div className="stream-audience-grid">{EMOJI.map(emoji => <button key={emoji} type="button" className={selected === emoji ? 'is-selected' : ''} disabled={busy} onClick={() => void react(emoji)} aria-label={'Send ' + emoji}>{emoji}</button>)}</div>
       <p className="stream-audience-notice" aria-live="polite">{notice}</p>
       <small className="stream-audience-footer">One reaction every second keeps the snow falling for everybody.</small>
