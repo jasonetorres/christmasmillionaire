@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import { getHostCode, setHostCode } from '../lib/api';
 
 type EventType = 'emoji' | 'message' | 'sound';
@@ -35,18 +34,6 @@ async function publishEvent(type: EventType, value: string, actorKey: string, ho
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || 'Could not send this to the stream');
   return body.event as StreamEvent;
-}
-
-export function StreamAudienceQr() {
-  const path = '/react';
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const host = typeof window === 'undefined' ? '' : window.location.host;
-  const url = origin + path;
-  const shortUrl = (host || path) + (host ? path : '');
-  return <aside className="stream-audience-qr" aria-label="Scan to play along">
-    <div className="stream-qr-code"><QRCodeSVG value={url || path} size={112} bgColor="#fffbed" fgColor="#254f55" level="M" /></div>
-    <div className="stream-qr-copy"><strong>Scan to play along</strong><span>{shortUrl}</span></div>
-  </aside>;
 }
 
 export function StreamInteractivePanel() {

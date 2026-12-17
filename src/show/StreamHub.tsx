@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { schedule } from './catalog';
 import { BroadcastStageShell, needsStageShell } from './BroadcastStage';
-import { StreamAudienceQr, StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
+import { StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
 
 type GameId = typeof schedule[number]['id'];
 type RoomState = {
@@ -220,10 +220,7 @@ function StreamDisplay({ room }: { room: RoomState }) {
     
     <div className="stream-display-game">
       {room.standby
-        ? <div className="stream-standby-stage">
-            <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
-            <StreamAudienceQr />
-          </div>
+        ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
         : <iframe key={room.gameId} src={displayPath(room.gameId)} title={active.name + ' broadcast view'} />}
     </div>
 
