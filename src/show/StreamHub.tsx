@@ -220,13 +220,15 @@ function StreamDisplay({ room }: { room: RoomState }) {
     
     <div className="stream-display-game">
       {room.standby
-        ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
+        ? <div className="stream-standby-stage">
+            <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
+            <StreamAudienceQr />
+          </div>
         : <iframe key={room.gameId} src={displayPath(room.gameId)} title={active.name + ' broadcast view'} />}
     </div>
 
-    <aside className="stream-chat-rail" aria-label="Audience reaction panel">
+    <aside className="stream-chat-rail" aria-label="Stream chat">
       <div className="stream-chat-surface" aria-hidden="true" />
-      <StreamAudienceQr />
     </aside>
     <StreamBroadcastEffects />
 

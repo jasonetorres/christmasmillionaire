@@ -38,11 +38,15 @@ async function publishEvent(type: EventType, value: string, actorKey: string, ho
 }
 
 export function StreamAudienceQr() {
-  const url = typeof window === 'undefined' ? '' : window.location.origin + '/react';
-  return <div className="stream-audience-qr">
-    <div className="stream-qr-code"><QRCodeSVG value={url || '/react'} size={104} bgColor="#fffbed" fgColor="#254f55" level="M" /></div>
-    <div className="stream-qr-copy"><strong>JOIN THE CROWD</strong><span>Scan to send a reaction</span></div>
-  </div>;
+  const path = '/react';
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const host = typeof window === 'undefined' ? '' : window.location.host;
+  const url = origin + path;
+  const shortUrl = (host || path) + (host ? path : '');
+  return <aside className="stream-audience-qr" aria-label="Scan to play along">
+    <div className="stream-qr-code"><QRCodeSVG value={url || path} size={112} bgColor="#fffbed" fgColor="#254f55" level="M" /></div>
+    <div className="stream-qr-copy"><strong>Scan to play along</strong><span>{shortUrl}</span></div>
+  </aside>;
 }
 
 export function StreamInteractivePanel() {
@@ -198,7 +202,12 @@ export function StreamBroadcastEffects() {
   return <>
     {events.map((event, index) => <span key={event.id} className="stream-reaction-float" style={{ left: (10 + ((index * 37 + event.id.charCodeAt(0) * 11) % 76)) + '%', animationDelay: (index % 4) * 80 + 'ms' }} aria-hidden="true">{event.value}</span>)}
     {message && <div className="stream-live-message" role="status"><span>LIVE MESSAGE</span><strong>{message.value}</strong></div>}
-    {!soundReady && <button className="stream-enable-sound" type="button" onClick={() => void enableSound()}>Enable stream audio</button>}
+    {!soundReady && <button className="stream-enable-sound" type="button" title="Enable stream audio" aria-label="Enable stream audio" onClick={() => void enableSound()}>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+        <path fill="currentColor" d="M3.5 9.5v5h3.8l4.2 3.4V6.1L7.3 9.5H3.5z" />
+        <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" d="M16 9.2l4.2 5.6M20.2 9.2 16 14.8" />
+      </svg>
+    </button>}
     {loadError && <span className="stream-overlay-connection" aria-label="Stream interaction connection unavailable" />}
   </>;
 }

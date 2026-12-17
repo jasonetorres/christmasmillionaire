@@ -621,8 +621,7 @@
   color: #254f55;
 }
 
-.broadcast-board > .feud-strike-flash,
-.broadcast-board > .feud-enable-sound {
+.broadcast-board > .feud-strike-flash {
   position: absolute;
   z-index: 5;
 }
@@ -650,18 +649,26 @@
 .feud-strike-mark[data-count="2"] { font-size: clamp(120px, 18vw, 220px); }
 .feud-strike-mark[data-count="3"] { font-size: clamp(96px, 14vw, 170px); letter-spacing: -0.12em; }
 .feud-enable-sound {
-  top: 14px;
-  left: 14px;
+  position: fixed;
+  z-index: 6;
+  top: auto;
   right: auto;
-  padding: 8px 12px;
-  border: 1px solid #c6dbcc;
-  border-radius: 999px;
-  color: #254f55;
-  background: #fffbeded;
-  box-shadow: 0 3px 0 #387f8529;
-  font: 800 12px 'JetBrains Mono', monospace;
+  bottom: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #254f5566;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
 }
+.feud-enable-sound:hover,
+.feud-enable-sound:focus-visible { color: #254f55; background: #fffbedcc; }
 @keyframes feud-strike-pop {
   0% { opacity: 0; }
   14% { opacity: 1; }

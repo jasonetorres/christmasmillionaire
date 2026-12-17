@@ -91,7 +91,12 @@ export function FeudStrikeFlash({ strikes }: { strikes: number }) {
   }
 
   return <>
-    {needsSound && <button type="button" className="feud-enable-sound" onClick={() => void enableSound()}>Click to enable sound</button>}
+    {needsSound && <button type="button" className="feud-enable-sound" title="Enable strike sound" aria-label="Enable strike sound" onClick={() => void enableSound()}>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+        <path fill="currentColor" d="M3.5 9.5v5h3.8l4.2 3.4V6.1L7.3 9.5H3.5z" />
+        <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" d="M16 9.2l4.2 5.6M20.2 9.2 16 14.8" />
+      </svg>
+    </button>}
     {flash !== null && flash > 0 && <div className="feud-strike-flash" role="status" aria-label={flash === 1 ? '1 strike' : flash + ' strikes'}>
       <strong className="feud-strike-mark" data-count={Math.min(flash, 3)}>{'X'.repeat(Math.min(flash, 3))}</strong>
     </div>}
