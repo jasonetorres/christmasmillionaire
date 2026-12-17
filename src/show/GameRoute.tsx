@@ -290,7 +290,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       <BroadcastFrame game={show.id} title={show.title} detail={(show.id === 'deal' ? 'Game ' : 'Round ') + (board.round + 1)} scores={scores}>
         <section className="broadcast-board">
           {games[show.id]()}
-          {show.id === 'feud' && <FeudStrikeFlash strikes={board.strikes} />}
+          {show.id === 'feud' && <FeudStrikeFlash strikes={board.strikes} revealed={board.revealed.length} />}
         </section>
         {board.message && <p className="broadcast-status" role="status">{board.message}</p>}
       </BroadcastFrame>

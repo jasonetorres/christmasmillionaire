@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-const CLIP = '/family-feud-wrong.mp3';
+const WRONG_CLIP = '/family-feud-wrong.mp3';
+const CORRECT_CLIP = '/family-feud-correct.mp3';
 const FLASH_MS = 2500;
+
+type ClipName = 'wrong' | 'correct';
 
 function strikeLabel(count: number) {
   const shown = Math.min(count, 3);
@@ -15,74 +18,88 @@ function StrikeMarks({ count }: { count: number }) {
   </>;
 }
 
-export function FeudStrikeFlash({ strikes }: { strikes: number }) {
-  const clip = useRef<HTMLAudioElement | null>(null);
-  const seen = useRef<number | null>(null);
-  const pending = useRef(false);
+export function FeudStrikeFlash({ strikes, revealed }: { strikes: number; revealed: number }) {
+  const wrong = useRef<HTMLAudioElement | null>(null);
+  const correct = useRef<HTMLAudioElement | null>(null);
+  const seenStrikes = useRef<number | null>(null);
+  const seenRevealed = useRef<number | null>(null);
+  const pending = useRef<ClipName | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
   const [needsSound, setNeedsSound] = useState(false);
 
-  function audio() {
-    if (!clip.current) {
-      const element = new Audio(CLIP);
+  function clip(name: ClipName) {
+    const slot = name === 'wrong' ? wrong : correct;
+    if (!slot.current) {
+      const element = new Audio(name === 'wrong' ? WRONG_CLIP : CORRECT_CLIP);
       element.preload = 'auto';
-      clip.current = element;
+      slot.current = element;
     }
-    return clip.current;
+    return slot.current;
   }
 
-  async function playClip() {
-    const element = audio();
+  async function unlock(element: HTMLAudioElement) {
+    element.muted = true;
+    await element.play();
+    element.pause();
+    element.currentTime = 0;
+    element.muted = false;
+  }
+
+  async function playClip(name: ClipName) {
+    const element = clip(name);
     element.muted = false;
     element.currentTime = 0;
     try {
       await element.play();
-      pending.current = false;
+      if (pending.current === name) pending.current = null;
       setNeedsSound(false);
     } catch {
-      pending.current = true;
+      pending.current = name;
       setNeedsSound(true);
     }
   }
 
   useEffect(() => {
-    const element = audio();
-    element.muted = true;
-    element.play().then(() => {
-      element.pause();
-      element.currentTime = 0;
-      element.muted = false;
-    }).catch(() => setNeedsSound(true));
+    const elements = [clip('wrong'), clip('correct')];
+    Promise.all(elements.map(element => unlock(element))).catch(() => setNeedsSound(true));
     return () => {
-      element.pause();
-      clip.current = null;
+      elements.forEach(element => element.pause());
+      wrong.current = null;
+      correct.current = null;
     };
   }, []);
 
   useEffect(() => {
-    if (seen.current === null) {
-      seen.current = strikes;
+    if (seenStrikes.current === null) {
+      seenStrikes.current = strikes;
       return;
     }
-    const previous = seen.current;
-    seen.current = strikes;
+    const previous = seenStrikes.current;
+    seenStrikes.current = strikes;
     if (strikes <= previous) return;
     setFlash(strikes);
-    void playClip();
+    void playClip('wrong');
     const timer = window.setTimeout(() => setFlash(null), FLASH_MS);
     return () => window.clearTimeout(timer);
   }, [strikes]);
 
+  useEffect(() => {
+    if (seenRevealed.current === null) {
+      seenRevealed.current = revealed;
+      return;
+    }
+    const previous = seenRevealed.current;
+    seenRevealed.current = revealed;
+    if (revealed <= previous) return;
+    void playClip('correct');
+  }, [revealed]);
+
   async function enableSound() {
-    const element = audio();
-    element.muted = true;
     try {
-      await element.play();
-      element.pause();
-      element.currentTime = 0;
-      element.muted = false;
+      await unlock(clip('wrong'));
+      await unlock(clip('correct'));
       setNeedsSound(false);
-      if (pending.current) await playClip();
+      if (pending.current) await playClip(pending.current);
     } catch {
       setNeedsSound(true);
     }
@@ -91,7 +108,7 @@ export function FeudStrikeFlash({ strikes }: { strikes: number }) {
   const shown = Math.min(Math.max(strikes, 0), 3);
 
   return <>
-    {needsSound && <button type="button" className="feud-enable-sound" title="Enable strike sound" aria-label="Enable strike sound" onClick={() => void enableSound()}>
+    {needsSound && <button type="button" className="feud-enable-sound" title="Enable Family Feud sounds" aria-label="Enable Family Feud sounds" onClick={() => void enableSound()}>
       <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
         <path fill="currentColor" d="M3.5 9.5v5h3.8l4.2 3.4V6.1L7.3 9.5H3.5z" />
         <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" d="M16 9.2l4.2 5.6M20.2 9.2 16 14.8" />
