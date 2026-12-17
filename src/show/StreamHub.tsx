@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { schedule } from './catalog';
 import { BroadcastStageShell, needsStageShell } from './BroadcastStage';
-import { StreamAudienceQr, StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
+import { StreamBroadcastEffects, StreamInteractivePanel } from './StreamInteractive';
 
 type GameId = typeof schedule[number]['id'];
 type RoomState = {
@@ -37,6 +37,7 @@ const lineup = schedule;
 const asGameId = (value: string): GameId => lineup.find(item => item.id === value)?.id ?? 'price';
 const hostPath = (id: GameId) => id === 'millionaire' ? '/hostjt' : '/games/' + id;
 const displayPath = (id: GameId) => id === 'millionaire' ? '/displayurl' : '/games/' + id + '?display=1';
+const embeddedDisplayPath = (id: GameId) => displayPath(id) + (id === 'millionaire' ? '?embed=1' : '&embed=1');
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 const scheduleStart = new Date('2026-12-18T14:00:00-05:00').getTime();
 const scheduleEnd = new Date('2026-12-18T20:00:00-05:00').getTime();
@@ -194,13 +195,13 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
             <a className="studio-text-link" href="https://app.tiltify.com/fundraiser/afdda1d4-18f7-4c19-8095-eb4552c3d8b7/branding/overlays" target="_blank" rel="noreferrer">Edit this overlay in Tiltify</a>
             <small>Use a 1920×1080 layout. Keep the Alert Box for donation pops; turn off Classic Overlay if you want to avoid duplicating the stream’s native goal bar. The overlay URL is saved in this browser’s control-room settings.</small>
           </div>
-          <label className="studio-toggle studio-goal-toggle"><input type="checkbox" checked={room.goalVisible} onChange={event => update({ goalVisible: event.target.checked })} /><span>Show fundraiser tracker on stream</span></label>
+          <small className="studio-muted">The broadcast does not draw a goal bar. Add totals in StreamYard or with a Tiltify overlay.</small>
         </section>
 
         <section className="studio-side-card">
-          <div className="studio-card-title"><div><p className="studio-kicker">ON-SCREEN SPONSORS</p><h2>Partner ticker</h2></div><label className="studio-toggle"><input type="checkbox" checked={room.tickerVisible} onChange={event => update({ tickerVisible: event.target.checked })} /><span>Show</span></label></div>
+          <div className="studio-card-title"><div><p className="studio-kicker">SPONSOR LIST</p><h2>Partner names</h2></div></div>
           <textarea aria-label="Sponsor names, one per line" value={room.sponsors.join('\n')} onChange={event => update({ sponsors: event.target.value.split('\n').map(value => value.trim()).filter(Boolean) })} rows={5} />
-          <small className="studio-muted">One partner per line. They scroll along the bottom of the display.</small>
+          <small className="studio-muted">Kept here as a list. The broadcast does not draw a ticker; add that in StreamYard.</small>
         </section>
 
         
@@ -213,7 +214,6 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
 
 function StreamDisplay({ room }: { room: RoomState }) {
   const active = lineup.find(item => item.id === room.gameId) ?? lineup[0];
-  const percent = Math.max(0, Math.min(100, room.goal ? room.raised / room.goal * 100 : 0));
   if (needsStageShell()) return <BroadcastStageShell />;
 
   return <main className={"stream-display stream-display-" + room.gameId}>
@@ -221,27 +221,10 @@ function StreamDisplay({ room }: { room: RoomState }) {
     <div className="stream-display-game">
       {room.standby
         ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
-        : <iframe key={room.gameId} src={displayPath(room.gameId)} title={active.name + ' broadcast view'} />}
+        : <iframe key={room.gameId} src={embeddedDisplayPath(room.gameId)} title={active.name + ' broadcast view'} />}
     </div>
 
-    <aside className="stream-chat-rail" aria-label="Audience reaction panel">
-      <div className="stream-chat-surface" aria-hidden="true" />
-      <StreamAudienceQr />
-    </aside>
     <StreamBroadcastEffects />
-
-    <div className="stream-bottom-dock">
-      {room.goalVisible && <section className="stream-display-goal" aria-label="Fundraising progress">
-        <div className="stream-goal-copy"><small>RAISING FOR FREECODECAMP</small><strong>{money(room.raised)} <span>of {money(room.goal)}</span></strong></div>
-        <div className="stream-goal-bar"><span style={{ width: percent + '%' }} /></div>
-        <div className="stream-goal-percent">{percent.toFixed(0)}%<small>GOAL</small></div>
-      </section>}
-
-      {room.tickerVisible && room.sponsors.length > 0 && <section className="stream-sponsor-ticker">
-        <strong>THANK YOU TO OUR PARTNERS</strong>
-        <div className="stream-ticker-track"><div>{[...room.sponsors, ...room.sponsors].map((sponsor, index) => <span key={index}>{sponsor}<i>✦</i></span>)}</div></div>
-      </section>}
-    </div>
 
     {room.tiltifyOverlayUrl && <iframe className="stream-tiltify-overlay" src={room.tiltifyOverlayUrl} title="Live Tiltify overlay" />}
   </main>;

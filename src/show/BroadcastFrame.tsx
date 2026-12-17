@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { BroadcastJoinQr } from './BroadcastJoinQr';
 import { BroadcastStageShell, needsStageShell } from './BroadcastStage';
 import './broadcast.css';
 
@@ -13,8 +12,9 @@ interface BroadcastFrameProps {
 
 export function BroadcastFrame({ game, title, detail, children, scores }: BroadcastFrameProps) {
   if (needsStageShell()) return <BroadcastStageShell />;
+  const embedded = new URLSearchParams(window.location.search).has('embed');
   return (
-    <main className={'broadcast broadcast--' + game}>
+    <main className={'broadcast broadcast--' + game + (embedded ? ' broadcast--embedded' : ' broadcast--shared')}>
       <div className="broadcast-snow" aria-hidden="true" />
       <header className="broadcast-header">
         <div>
@@ -26,7 +26,6 @@ export function BroadcastFrame({ game, title, detail, children, scores }: Broadc
       </header>
       <div className="broadcast-floor">
         <div className="broadcast-stage">{children}</div>
-        <BroadcastJoinQr game={game} />
       </div>
     </main>
   );

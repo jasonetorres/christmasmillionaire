@@ -80,27 +80,8 @@
 }
 .broadcast-scores span { font-size: clamp(9px, .9vw, 16px); }
 .broadcast-scores strong { font-size: clamp(20px, 2.1vw, 40px); color: var(--stage-accent); line-height: 1.1; }
-.broadcast-floor { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px 16px; min-height: 0; align-items: stretch; }
+.broadcast-floor { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; align-items: stretch; }
 .broadcast-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.4svh, 18px); min-width: 0; min-height: 0; }
-.broadcast-join {
-  align-self: start;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 170px;
-  box-sizing: border-box;
-  padding: 10px 8px 8px;
-  border: 1px solid #c6dbcc;
-  border-radius: 18px;
-  background: #fffbed;
-  box-shadow: 0 4px 0 #387f8529, 0 10px 24px #295c6a14;
-  color: #254f55;
-  text-align: center;
-}
-.broadcast-join p, .broadcast-join small { margin: 0; font-family: 'JetBrains Mono', monospace; }
-.broadcast-join p { font-size: 11px; font-weight: 800; letter-spacing: .01em; line-height: 1.25; }
-.broadcast-join small { color: #3c6b60; font-size: 9px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.broadcast-join svg { width: 96px; height: 96px; }
 .broadcast-board {
   display: grid;
   align-content: center;
@@ -213,8 +194,6 @@
   border-width: 0;
 }
 .broadcast-millionaire-side .space-y-1 > div span { font-size: inherit; }
-.broadcast-qr svg { width: auto; height: clamp(56px, 10svh, 120px); }
-.broadcast-qr > p { margin-top: .2em; }
 .broadcast-audience { margin-top: 1svh; padding: 1.1svh 1.5vw; color: var(--stage-ink); }
 .broadcast-audience h3 { margin-bottom: .2em; }
 .broadcast-audience .h-32 { height: 8.5svh; background: #d9efc8; }
@@ -621,8 +600,39 @@
   color: #254f55;
 }
 
-.broadcast-board > .feud-strike-flash,
-.broadcast-board > .feud-enable-sound {
+.broadcast--feud .broadcast-board:has(.feud-strike-row) {
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 18px 12px;
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) h2 {
+  font-size: clamp(20px, min(3vw, 4.4svh), 36px);
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) .np-survey {
+  gap: 5px;
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) .np-survey li {
+  min-height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.feud-strike-row {
+  order: -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  height: 96px;
+  margin: 0;
+  pointer-events: none;
+}
+.feud-strike-row .feud-strike-mark {
+  font-size: 92px;
+  -webkit-text-stroke-width: 6px;
+  text-shadow: 5px 5px 0 #9d1020;
+}
+.broadcast-board > .feud-strike-flash {
   position: absolute;
   z-index: 5;
 }
@@ -631,37 +641,53 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: radial-gradient(circle, #fffbedc7 0%, #fffbed66 42%, transparent 72%);
-  animation: feud-strike-pop 1.5s ease both;
+  background: radial-gradient(circle, #fffbedd0 0%, #fffbed80 46%, transparent 74%);
+  animation: feud-strike-pop 2.5s ease both;
 }
+.feud-strike-burst {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+.feud-strike-burst .feud-strike-mark {
+  font-size: clamp(150px, 24vw, 280px);
+  animation: feud-strike-stamp 2.5s ease both;
+}
+.feud-strike-flash[data-count="2"] .feud-strike-mark { font-size: clamp(130px, 18vw, 210px); }
+.feud-strike-flash[data-count="3"] .feud-strike-mark { font-size: clamp(108px, 14vw, 170px); }
 .feud-strike-mark {
   color: #e10600;
   font-family: 'JetBrains Mono', monospace;
   font-weight: 800;
-  font-size: clamp(150px, 26vw, 300px);
-  letter-spacing: -0.08em;
   line-height: 0.8;
-  -webkit-text-stroke: 12px #fffbed;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 10px #fffbed;
   paint-order: stroke fill;
-  text-shadow: 10px 10px 0 #9d1020;
+  text-shadow: 8px 8px 0 #9d1020;
   transform: rotate(-8deg);
-  animation: feud-strike-stamp 1.5s ease both;
 }
-.feud-strike-mark[data-count="2"] { font-size: clamp(120px, 18vw, 220px); }
-.feud-strike-mark[data-count="3"] { font-size: clamp(96px, 14vw, 170px); letter-spacing: -0.12em; }
 .feud-enable-sound {
-  top: 14px;
-  left: 14px;
-  right: auto;
-  padding: 8px 12px;
-  border: 1px solid #c6dbcc;
-  border-radius: 999px;
-  color: #254f55;
-  background: #fffbeded;
-  box-shadow: 0 3px 0 #387f8529;
-  font: 800 12px 'JetBrains Mono', monospace;
+  position: fixed;
+  z-index: 6;
+  top: 10px;
+  right: 12px;
+  bottom: auto;
+  left: auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #254f5566;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
 }
+.feud-enable-sound:hover,
+.feud-enable-sound:focus-visible { color: #254f55; background: #fffbedcc; }
 @keyframes feud-strike-pop {
   0% { opacity: 0; }
   14% { opacity: 1; }
@@ -676,4 +702,36 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feud-strike-flash, .feud-strike-mark { animation: none; }
+}
+
+/* Standalone game screens keep the board in the StreamYard window:
+   right of the cameras, above the comments panel and the bottom theme.
+   Embedded screens fill the frame the stream display already placed there. */
+.broadcast--shared {
+  box-sizing: border-box;
+  height: 100svh;
+  padding: 14px 28px 196px 236px;
+}
+.broadcast--embedded {
+  box-sizing: border-box;
+  height: 100svh;
+  min-height: 100svh;
+  padding: 10px 14px 12px;
+}
+.broadcast--shared .broadcast-board,
+.broadcast--embedded .broadcast-board {
+  min-height: 0;
+}
+.broadcast--price .broadcast-board {
+  align-content: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.broadcast--price .np-tiles {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+.broadcast--price .np-tile {
+  height: 100%;
+  min-height: 0;
 }
