@@ -149,7 +149,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       const index = Math.floor(Math.random() * wedges.length);
       const value = wedges[index];
       const offset = (360 - index * 45 - 22.5 + 360) % 360;
-      const rotation = Math.ceil(board.rotation / 360) * 360 + 720 + offset;
+      const rotation = Math.ceil(board.rotation / 360) * 360 + 1800 + offset;
       if (value <= 0) {
         update({ rotation, team: 1 - board.team, scores: value < 0 ? board.scores.map((n, i) => i === board.team ? 0 : n) : board.scores, message: value < 0 ? 'Snowed out! Score cleared and the turn passes.' : 'Lose a turn.' });
       } else update({ rotation, spin: value, message: value + ' points per match. Call a consonant.' });
@@ -170,7 +170,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     return <>
       <p className="np-label broadcast-game-kicker">{category} · {teams[board.team]}</p>
       <div className="broadcast-wheel-stage">
-        <div className="np-wheel-wrap"><span className="broadcast-wheel-pointer" aria-hidden="true">▼</span><div className="np-wheel" style={{ transform: 'rotate(' + board.rotation + 'deg)' }}>
+        <div className="np-wheel-wrap"><span className="broadcast-wheel-pointer" aria-hidden="true">▼</span><div className="np-wheel" style={{ transform: 'rotate(' + board.rotation + 'deg)', transitionDuration: board.rotation === 0 ? '0s' : undefined }}>
           {wedges.map((value, i) => {
             const center = i * 45 + 21.5;
             const angle = (center - 90) * Math.PI / 180;
@@ -320,17 +320,18 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
   }
 
   return <main className="np-layout">
-    {!display && <nav className="np-actions"><Link to="/">← Lineup</Link><a href={'/games/' + show.id + '?display=1'} target="_blank" rel="noreferrer">Open display ↗</a></nav>}
+    {!display && <nav className="np-actions np-host-bar">
+      <Link to="/">← Lineup</Link>
+      <a href={'/games/' + show.id + '?display=1'} target="_blank" rel="noreferrer">Open display ↗</a>
+      {board.settled && <button className="np-button" type="button" onClick={() => reset(true)}>{show.id === 'deal' ? 'Next game' : 'Next round'}</button>}
+      <button className="np-button np-secondary" type="button" onClick={() => { if (window.confirm('Reset the board and scores?')) reset(); }}>Reset board</button>
+    </nav>}
     <header className="np-panel np-hero"><p className="np-label">North Pole dispatch · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</p><h1>{show.icon} {show.title}</h1><p>{show.description}</p></header>
     {storageError && <p role="alert">This browser blocked saved state. Play from the host board.</p>}
     {show.id !== 'deal' && <div className="np-tiles np-score">{teams.map((team, i) => <div className="np-tile" key={team}><span>{team}</span><strong>{board.scores[i]}</strong></div>)}</div>}
     <section className="np-panel np-board">
       {games[show.id]()}
       <p role="status" className="np-status">{board.message}</p>
-      {!display && <div className="np-actions np-round-actions">
-        {board.settled && <button className="np-button" onClick={() => reset(true)}>{show.id === 'deal' ? 'Next game' : 'Next round'}</button>}
-        <button className="np-button np-secondary" onClick={() => { if (window.confirm('Reset the board and scores?')) reset(); }}>Reset board</button>
-      </div>}
     </section>
   </main>;
 }
