@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FeudStrikeFlash } from './FeudStrikeFlash';
+import { WheelBroadcastAudio } from './WheelBroadcastAudio';
 import type { FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { BroadcastFrame } from './BroadcastFrame';
@@ -181,6 +182,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       {display && <div className="broadcast-letter-bank" aria-label="Called and available letters">
         {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(char => <span key={char} className={board.letters.includes(char) ? 'is-called' : ''}>{char}</span>)}
       </div>}
+      {display && <WheelBroadcastAudio rotation={board.rotation} letters={board.letters} phrase={phrase} />}
       {!display && !solved && <div className="np-controls">
         <button className="np-button" onClick={spin} disabled={board.spin !== null}>Spin</button>
         <p>Pick a consonant after spinning. Vowels cost 250 points.</p>
