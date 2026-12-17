@@ -83,14 +83,6 @@ export async function hangUpPhone() {
   await fetch('/api/phone/hangup', { method: 'POST' });
 }
 
-export async function askSanta(body: Record<string, unknown>) {
-  return readJson(await fetch('/api/santa-chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })) as { response?: string; audio?: number[]; error?: string };
-}
-
 export function useGameState() {
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getHostCode, setHostCode } from '../lib/api';
+import { installStreamSantaSpeaker, unlockStreamSanta } from '../lib/santaCall';
 
 type EventType = 'emoji' | 'message' | 'sound';
 type StreamEvent = { id: string; event_type: EventType; value: string; created_at: string };
@@ -177,6 +178,8 @@ export function StreamBroadcastEffects() {
     return () => { mounted = false; window.clearInterval(timer); window.removeEventListener('storage', receiveLocal); };
   }, []);
 
+  useEffect(() => installStreamSantaSpeaker(), []);
+
   async function enableSound() {
     const AudioContextType = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextType) return;
@@ -184,6 +187,7 @@ export function StreamBroadcastEffects() {
     await audio.resume();
     context.current = audio;
     setSoundReady(true);
+    await unlockStreamSanta();
   }
 
   return <>

@@ -21,7 +21,7 @@ The site is a Vite + React app on Vercel. The browser never talks to the databas
 | `/hostjt` | Christmas Millionaire host controls, 7:00–8:00 PM ET. Asks for the host code, then calls `/api/host` |
 | `/displayurl` | Christmas Millionaire 1280×720 stream view. Polls `/api/state` every 2 seconds |
 | `/vote` | Millionaire audience phones. QR code on the display points here |
-| `/santa` | Standalone Santa call. Same API as Phone a Friend |
+| `/santa` | Standalone Santa call. Same findsanta.app voice as Phone a Friend |
 
 The five hourly games keep their boards in this browser. They render with no database. Host messages and sound cues do too: if `DATABASE_URL` is missing, the control room sends them to the open stream display in the same browser. Viewer reactions from other phones need the database.
 
@@ -33,10 +33,11 @@ Set these on the Vercel project for Production, Preview, and Development. None o
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Neon Postgres connection string. Any standard Postgres URL also works, which is how local runs are checked |
 | `HOST_CODE` | Yes | Shared secret for `/api/host`. The host page sends it as the `x-host-code` header. Chat cannot start the game, reveal answers, or use lifelines without it |
-| `OPENAI_API_KEY` | No | Phone a Friend and `/santa`. `gpt-4o-mini` |
-| `ELEVENLABS_API_KEY` | No | Speech audio for that same route |
+| `ELEVENLABS_API_KEY` | No | Mints the Phone a Friend call for the findsanta.app Santa agent. Used only together with `ELEVENLABS_AGENT_ID` |
+| `ELEVENLABS_AGENT_ID` | No | That agent's id, the same one findsanta.app uses. When either value is empty, the server asks `https://www.findsanta.app/api/santa-token` |
+| `OPENAI_API_KEY` | No | Legacy `POST /api/santa-chat` only. The call screen does not use it |
 
-If either AI key is missing, `/api/santa-chat` returns a clear error and the rest of the show still runs.
+The call screen and `/santa` stream the live findsanta.app agent, so Santa's voice on the display — including the copy inside `/stream/display` — is the voice on that agent. Set `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` on the christmasmillionaire Vercel project for Production and Preview if the show should keep working while findsanta.app is down. The legacy text route still needs `OPENAI_API_KEY` and `ELEVENLABS_API_KEY`, and speaks with ElevenLabs voice `MDLAMJ0jxkpYkjXbmG4t` on `eleven_v4_turbo`.
 
 Copy `.env.example` to `.env` for local commands. `npm run db:migrate`, `npm run seed`, and the API server read that file. Do not commit it.
 
@@ -85,7 +86,7 @@ Open `/`. Host Panel asks for `HOST_CODE`. Display and Vote update from the data
 `vercel.json` builds with Vite, publishes `dist`, and rewrites non-API paths to `index.html`. Files in `api/` are the Node.js functions.
 
 1. Import this repo. Framework preset: Vite. Node.js 22.
-2. Add `DATABASE_URL` and `HOST_CODE`. Add the two AI keys only if Santa should talk.
+2. Add `DATABASE_URL` and `HOST_CODE`. Add `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` if Phone a Friend should not depend on findsanta.app being up.
 3. Deploy.
 4. From a machine that has the same `DATABASE_URL`, run `npm run db:migrate` and `npm run seed`.
 
@@ -113,6 +114,6 @@ What still needs a server check:
 
 - Votes have no voter id, so one person can submit many rows while voting is open.
 - Lifelines turn on only through `/api/host`, which checks `HOST_CODE`. A donation webhook can set a new column such as `lifeline_phone_unlocked` if that webhook has its own secret. Do not put `DATABASE_URL` or `HOST_CODE` in the browser.
-- Phone a Friend is `POST /api/santa-chat`. Chat text does not reach Santa unless something posts it there. The route does not receive the correct letter.
+- Phone a Friend opens the findsanta.app Santa agent from the display, which is what `/stream/display` puts on the broadcast. `POST /api/santa-chat` is the older text route. Neither one receives the correct letter.
 
 `BACKUP_REACT_VERSION/`, `LARAVEL_MIGRATION.md`, `SAVE_POINT_WORKING_REACT_VERSION.md`, and `TESTING_REPORT.md` are old snapshots. They describe Supabase, Laravel, and Twilio, which this app does not use.

@@ -1,6 +1,7 @@
 import { HttpError } from './http.js';
 
-const VOICE_ID = '1wg2wOjdEWKA7yQD8Kca';
+// Jerry B. – Jolly Santa Claus, the voice configured for the findsanta.app agent.
+const VOICE_ID = 'MDLAMJ0jxkpYkjXbmG4t';
 
 function systemPrompt(isGame) {
   if (isGame) {
@@ -119,8 +120,7 @@ export async function santaChat(body) {
     },
     body: JSON.stringify({
       text,
-      model_id: 'eleven_turbo_v2_5',
-      voice_settings: { stability: 0.7, similarity_boost: 0.8, style: 0.5 },
+      model_id: 'eleven_v4_turbo',
     }),
   });
 

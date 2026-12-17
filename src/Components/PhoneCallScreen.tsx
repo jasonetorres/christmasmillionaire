@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Phone, Mic, MicOff } from 'lucide-react';
-import { askSanta } from '../lib/api';
+import { contestantLine, useFindSantaCall } from '../lib/santaCall';
 
 interface PhoneCallScreenProps {
   questionData: {
@@ -16,17 +16,6 @@ interface PhoneCallScreenProps {
 }
 
 export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCallScreenProps) {
-  const [isListening, setIsListening] = useState(false);
-  const [isSantaSpeaking, setIsSantaSpeaking] = useState(false);
-  const [callDuration, setCallDuration] = useState(0);
-  const [hasGreeted, setHasGreeted] = useState(false);
-  const [callError, setCallError] = useState('');
-
-  const recognitionRef = useRef<any>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const transcriptRef = useRef<string>('');
-
-  // If this is the host view, just show a simple status indicator
   if (isHost) {
     return (
       <aside className="np-call-host">
@@ -43,7 +32,19 @@ export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCa
     );
   }
 
-  // Display view - handles both microphone input and audio output
+  return <LivePhoneCall questionData={questionData} onEnd={onEnd} />;
+}
+
+function LivePhoneCall({ questionData, onEnd }: Omit<PhoneCallScreenProps, 'isHost'>) {
+  const [isListening, setIsListening] = useState(false);
+  const [callDuration, setCallDuration] = useState(0);
+  const { isSantaSpeaking, callError, needsUnlock, heardSanta, unlock, send } = useFindSantaCall();
+  const questionRef = useRef(questionData);
+  questionRef.current = questionData;
+
+  const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef<string>('');
+
   useEffect(() => {
     // Setup speech recognition
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
@@ -71,30 +72,6 @@ export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCa
       };
     }
 
-    // Send initial greeting
-    const initialGreeting = async () => {
-      if (hasGreeted) return;
-      setHasGreeted(true);
-
-      try {
-        const data = await askSanta({
-          message: '[Phone rings and Santa answers]',
-          question: questionData.question,
-          answerA: questionData.answerA,
-          answerB: questionData.answerB,
-          answerC: questionData.answerC,
-          answerD: questionData.answerD,
-        });
-        if (data.response && data.audio) {
-          playAudio(data.audio);
-        }
-      } catch (error) {
-        setCallError(error instanceof Error ? error.message : 'Santa could not answer');
-      }
-    };
-
-    initialGreeting();
-
     // Setup call duration timer
     const timer = setInterval(() => {
       setCallDuration(prev => prev + 1);
@@ -105,30 +82,13 @@ export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCa
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
     };
   }, []);
 
-  const handleSpeechToSanta = async (transcript: string) => {
+  const handleSpeechToSanta = (transcript: string) => {
     setIsListening(false);
-
-    try {
-      const data = await askSanta({
-        message: transcript,
-        question: questionData.question,
-        answerA: questionData.answerA,
-        answerB: questionData.answerB,
-        answerC: questionData.answerC,
-        answerD: questionData.answerD,
-      });
-      if (data.response && data.audio) {
-        playAudio(data.audio);
-      }
-    } catch (error) {
-      setCallError(error instanceof Error ? error.message : 'Santa could not answer');
-    }
+    const { question, answerA, answerB, answerC, answerD } = questionRef.current;
+    send(contestantLine(transcript, { question, answerA, answerB, answerC, answerD }));
   };
 
   const toggleListening = () => {
@@ -144,36 +104,6 @@ export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCa
     }
   };
 
-  const playAudio = (audioArray: number[]) => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-
-    const audioBlob = new Blob([new Uint8Array(audioArray)], { type: 'audio/mpeg' });
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
-
-    audio.onplay = () => {
-      setIsSantaSpeaking(true);
-    };
-
-    audio.onended = () => {
-      setIsSantaSpeaking(false);
-      URL.revokeObjectURL(audioUrl);
-    };
-
-    audio.onerror = () => {
-      console.error('Audio playback error');
-      setIsSantaSpeaking(false);
-    };
-
-    audioRef.current = audio;
-    audio.play().catch(err => {
-      console.error('Failed to play audio:', err);
-    });
-  };
-
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -182,12 +112,17 @@ export function PhoneCallScreen({ questionData, onEnd, isHost = false }: PhoneCa
 
   return (
     <div className="np-call-scrim">
-      <section className="np-call-card" role="dialog" aria-label="Phone a Friend">
+      <section className="np-call-card" role="dialog" aria-label="Phone a Friend" data-santa-heard={heardSanta ? 'yes' : 'no'}>
         <p className="np-label">Phone a Friend</p>
         <div className={'np-call-avatar' + (isSantaSpeaking ? ' is-speaking' : '')} aria-hidden="true">🎅</div>
         <h3>Santa Claus</h3>
         <p>North Pole · {formatDuration(callDuration)}</p>
         {callError && <p className="np-call-error" role="alert">{callError}</p>}
+        {needsUnlock && (
+          <button type="button" className="np-talk" onClick={() => void unlock()}>
+            Hear Santa
+          </button>
+        )}
         <button type="button" className={'np-talk' + (isListening ? ' is-live' : '')} onClick={toggleListening} disabled={isSantaSpeaking}>
           {isListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
           {isListening ? 'Stop' : 'Talk'}
