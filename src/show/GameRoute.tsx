@@ -167,7 +167,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
         <div className="np-wheel-wrap"><span className="broadcast-wheel-pointer" aria-hidden="true">▼</span><div className="np-wheel" style={{ transform: 'rotate(' + board.rotation + 'deg)' }}>
           {wedges.map((value, i) => {
             const angle = (i * 45 - 90) * Math.PI / 180;
-            return <span className="broadcast-wheel-label" key={i} style={{ left: (50 + Math.cos(angle) * 34) + '%', top: (50 + Math.sin(angle) * 34) + '%' }}>{value === 0 ? 'PASS' : value < 0 ? 'SNOW' : value}</span>;
+            return <span className="broadcast-wheel-label" key={i} style={{ left: (50 + Math.cos(angle) * 30) + '%', top: (50 + Math.sin(angle) * 30) + '%', transform: 'translate(-50%, -50%) rotate(' + (i * 45 + 90) + 'deg)' }}>{value === 0 ? 'PASS' : value < 0 ? 'SNOW' : value}</span>;
           })}
         </div></div>
         <div className="broadcast-wheel-puzzle">

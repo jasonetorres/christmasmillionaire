@@ -396,16 +396,25 @@
   font-size: clamp(23px, 2vw, 36px);
   filter: drop-shadow(0 2px 0 #fffbed);
 }
-.broadcast--wheel .broadcast-wheel-label {
+.broadcast--wheel .np-wheel .broadcast-wheel-label {
   z-index: 2;
-  width: 23%;
-  color: #173f45;
-  font-size: clamp(10px, 1.05vw, 18px);
-  font-weight: 900;
-  letter-spacing: -.03em;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #102e36;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
   text-align: center;
-  text-shadow: 0 1px #ffffffa8;
-  translate: -50% -50%;
+  text-shadow: none;
+  white-space: nowrap;
+  translate: none;
+  transform-origin: center;
 }
 .broadcast-wheel-puzzle {
   display: grid;
