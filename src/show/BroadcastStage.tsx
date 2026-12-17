@@ -37,6 +37,7 @@ export function BroadcastStageShell() {
         src={src}
         width={STAGE_WIDTH}
         height={STAGE_HEIGHT}
+        allow="autoplay"
         style={{ transform: `scale(${scale})` }}
       />
     </div>
