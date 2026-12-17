@@ -37,7 +37,7 @@ export function BroadcastStageShell() {
         src={src}
         width={STAGE_WIDTH}
         height={STAGE_HEIGHT}
-        allow="autoplay"
+        allow="autoplay; microphone"
         style={{ transform: `scale(${scale})` }}
       />
     </div>
