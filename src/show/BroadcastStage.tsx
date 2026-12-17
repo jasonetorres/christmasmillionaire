@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WheelStageAudio } from './WheelBroadcastAudio';
 import './broadcast-stage.css';
 
 const STAGE_WIDTH = 1280;
@@ -31,12 +32,14 @@ export function BroadcastStageShell() {
 
   return (
     <div className="broadcast-viewport">
+      <WheelStageAudio />
       <iframe
         className="broadcast-stage-frame"
         title="1280 by 720 broadcast"
         src={src}
         width={STAGE_WIDTH}
         height={STAGE_HEIGHT}
+        allow="autoplay"
         style={{ transform: `scale(${scale})` }}
       />
     </div>

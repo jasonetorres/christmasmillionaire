@@ -166,8 +166,8 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       <div className="broadcast-wheel-stage">
         <div className="np-wheel-wrap"><span className="broadcast-wheel-pointer" aria-hidden="true">▼</span><div className="np-wheel" style={{ transform: 'rotate(' + board.rotation + 'deg)' }}>
           {wedges.map((value, i) => {
-            const angle = (i * 45 - 90) * Math.PI / 180;
-            return <span className="broadcast-wheel-label" key={i} style={{ left: (50 + Math.cos(angle) * 30) + '%', top: (50 + Math.sin(angle) * 30) + '%', transform: 'translate(-50%, -50%) rotate(' + (i * 45 + 90) + 'deg)' }}>{value === 0 ? 'PASS' : value < 0 ? 'SNOW' : value}</span>;
+            const angle = (i * 45 + 21.5 - 90) * Math.PI / 180;
+            return <span className="broadcast-wheel-label" key={i} style={{ left: (50 + Math.cos(angle) * 31) + '%', top: (50 + Math.sin(angle) * 31) + '%', transform: 'translate(-50%, -50%) rotate(' + (-board.rotation) + 'deg)' }}>{value === 0 ? 'PASS' : value < 0 ? 'SNOW' : value}</span>;
           })}
         </div></div>
         <div className="broadcast-wheel-puzzle">
@@ -182,7 +182,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       {display && <div className="broadcast-letter-bank" aria-label="Called and available letters">
         {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(char => <span key={char} className={board.letters.includes(char) ? 'is-called' : ''}>{char}</span>)}
       </div>}
-      {display && <WheelBroadcastAudio rotation={board.rotation} letters={board.letters} phrase={phrase} />}
+      {display && window.self === window.top && <WheelBroadcastAudio rotation={board.rotation} letters={board.letters} phrase={phrase} />}
       {!display && !solved && <div className="np-controls">
         <button className="np-button" onClick={spin} disabled={board.spin !== null}>Spin</button>
         <p>Pick a consonant after spinning. Vowels cost 250 points.</p>

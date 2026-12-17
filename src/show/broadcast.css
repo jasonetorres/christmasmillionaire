@@ -415,6 +415,7 @@
   white-space: nowrap;
   translate: none;
   transform-origin: center;
+  transition: transform 1.15s cubic-bezier(.12, .65, .17, 1);
 }
 .broadcast-wheel-puzzle {
   display: grid;
@@ -589,6 +590,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .broadcast-snow { animation: none; }
+  .broadcast--wheel .np-wheel .broadcast-wheel-label { transition: none; }
 }
 
 
