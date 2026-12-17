@@ -42,7 +42,7 @@ Set these on the Vercel project for Production, Preview, and Development. None o
 
 Share only `/stream/display`. `/stream` swaps the game or the giveaway inside it, in the same browser.
 
-Giveaway entries, rules and winners stay in xmas-stream. `/api/giveaway` reads its public draw feed and signs in to it to draw. Scripted rounds are left out.
+Giveaway entries, rules and winners stay in xmas-stream. `/api/giveaway` reads its public draw feed and signs in to it to draw. Scripted rounds are left out. Drawings stay hidden until the host activates one, and then `/react` shows only that sign-up. The form posts to xmas-stream at `/api/giveaways/<slug>/enter`, which accepts it from its `GAME_NIGHT_URL`.
 
 The call streams the microphone the whole time, over the same ElevenLabs SDK findsanta.app uses, and falls back to a WebSocket when WebRTC is blocked. Call, mute and end also work from the host panel. The call screen and `/santa` stream the live findsanta.app agent, so Santa's voice on the display — including the copy inside `/stream/display` — is the voice on that agent. Set `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` on the christmasmillionaire Vercel project for Production and Preview if the show should keep working while findsanta.app is down. The legacy text route still needs `OPENAI_API_KEY` and `ELEVENLABS_API_KEY`, and speaks with ElevenLabs voice `MDLAMJ0jxkpYkjXbmG4t` on `eleven_v4_turbo`.
 

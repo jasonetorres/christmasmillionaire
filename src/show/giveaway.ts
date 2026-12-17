@@ -22,8 +22,7 @@ export type LiveDrawing = Drawing & {
 
 export type GiveawayFeed = {
   current: LiveDrawing | null;
-  open: { slug: string; title: string; kind: string; count: number; enterUrl: string }[];
-  rulesUrl: string;
+  signup: { token: string; postUrl: string; pageUrl: string; rulesUrl: string } | null;
 };
 
 export type GiveawayAction = 'list' | 'show' | 'open' | 'close' | 'draw' | 'redraw';

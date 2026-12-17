@@ -59,13 +59,17 @@ export async function getGiveaway() {
       ink: Boolean(live.sponsorCredit.ink),
     } : null,
   } : null;
-  const open = (Array.isArray(board.giveaways) ? board.giveaways : [])
-    .filter((row) => isRandom(row) && row.accepting && (row.kind !== 'practice' || row.slug === current?.slug))
-    .map((row) => {
-      const { slug, title, kind, count } = drawing(row);
-      return { slug, title, kind, count, enterUrl: siteUrl('/enter/' + slug) };
-    });
-  return { current, open, rulesUrl: siteUrl('/rules') };
+  // Phones get a sign-up form for the activated drawing and nothing else.
+  const row = current?.accepting
+    ? (Array.isArray(board.giveaways) ? board.giveaways : []).find((item) => item.slug === current.slug)
+    : null;
+  const signup = row?.formToken ? {
+    token: String(row.formToken),
+    postUrl: siteUrl('/api/giveaways/' + current.slug + '/enter'),
+    pageUrl: siteUrl('/enter/' + current.slug),
+    rulesUrl: siteUrl('/rules'),
+  } : null;
+  return { current, signup };
 }
 
 async function signIn(code) {

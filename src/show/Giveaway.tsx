@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { getHostCode, setHostCode } from '../lib/api';
 import { BroadcastFrame } from './BroadcastFrame';
 import { WheelBroadcastAudio } from './WheelBroadcastAudio';
-import { Drawing, giveawayAction, GiveawayAction, LiveDrawing, setGiveawayCode, useGiveaway } from './giveaway';
+import { Drawing, giveawayAction, GiveawayAction, GiveawayFeed, LiveDrawing, setGiveawayCode, useGiveaway } from './giveaway';
 import './giveaway.css';
 
 const SPIN_MS = 6500; // the length of wheel-spin.mp3
@@ -118,6 +118,12 @@ function Confetti() {
   return <div className="giveaway-confetti" aria-hidden="true">{bits.map((style, i) => <i key={i} style={style} />)}</div>;
 }
 
+function stateOf(drawing: Drawing, liveSlug?: string) {
+  if (drawing.winners.length >= drawing.winnersCount) return 'Drawn';
+  if (drawing.accepting) return drawing.slug === liveSlug ? 'Active on phones' : 'Open on the stream site, hidden here';
+  return drawing.status === 'draft' ? 'Ready, hidden' : 'Sign-ups closed';
+}
+
 function GiveawayHost() {
   const [drawings, setDrawings] = useState<Drawing[] | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
@@ -134,6 +140,7 @@ function GiveawayHost() {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
+    if (slug) setSelected(slug);
     setNotice(action === 'draw' || action === 'redraw' ? 'Drawing…' : '');
     try {
       const rows = await giveawayAction(action, slug);
@@ -143,8 +150,8 @@ function GiveawayHost() {
       const row = rows.find(item => item.slug === slug);
       if (action === 'draw' || action === 'redraw') setNotice('The stream display is spinning to ' + (row?.winners[row.winners.length - 1] || 'the winner') + '. Wait for it to land before you say the name.');
       if (action === 'show') setNotice('That drawing is on the stream display.');
-      if (action === 'open') setNotice('Entries are open and the drawing is on the stream display.');
-      if (action === 'close') setNotice('Entries are closed. Draw when you’re ready.');
+      if (action === 'open') setNotice('Active. The sign-up is on viewers’ phones now.');
+      if (action === 'close') setNotice('Sign-ups are closed. Draw when you’re ready.');
     } catch (error) {
       const status = (error as { status?: number }).status;
       if (status === 401) setNeedsHost(true);
@@ -173,10 +180,11 @@ function GiveawayHost() {
     void run('list');
   }
 
-  const slug = selected || live?.slug || drawings?.[0]?.slug || '';
+  const slug = selected || (live?.accepting ? live.slug : '') || drawings?.find(item => item.status === 'draft')?.slug || drawings?.[0]?.slug || '';
   const row = drawings?.find(item => item.slug === slug) ?? null;
   const count = live?.slug === slug ? live.count : row?.count ?? 0;
   const onScreen = Boolean(row && live?.slug === row.slug);
+  const active = Boolean(row?.accepting && onScreen);
   const done = Boolean(row && row.winners.length >= row.winnersCount);
 
   return <main className="np-layout giveaway-host">
@@ -191,18 +199,17 @@ function GiveawayHost() {
       </> : <>
         <label className="giveaway-pick">Drawing
           <select value={slug} disabled={busy} onChange={event => { setSelected(event.target.value); setNotice(''); }}>
-            {drawings.map(item => <option key={item.slug} value={item.slug}>{item.title}{item.kind === 'practice' ? ' (practice)' : ''} · {item.status}</option>)}
+            {drawings.map(item => <option key={item.slug} value={item.slug}>{item.title}{item.kind === 'practice' ? ' (practice)' : ''} · {stateOf(item, live?.slug)}</option>)}
           </select>
         </label>
         {row && <>
-          <p className="np-label">{entries(count)} · {row.accepting ? 'Entries open' : 'Entries closed'} · {onScreen ? 'On the stream display' : 'Not on the stream display'}</p>
+          <p className="np-label">{entries(count)} · {stateOf(row, live?.slug)}</p>
           {row.winners.length > 0 && <p className="np-result">{row.winners.length > 1 ? 'Winners' : 'Winner'} · {row.winners.join(' · ')}</p>}
           <div className="np-actions">
-            {row.accepting
-              ? <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('close', slug)}>Close entries</button>
-              : !done && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('open', slug)}>Open entries</button>}
-            {!onScreen && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('show', slug)}>Show on stream</button>}
-            {!done && <button type="button" className="np-button" disabled={busy || count === 0} onClick={() => void run('draw', slug)}>{row.winners.length ? 'Draw the next winner' : 'Draw a winner'}</button>}
+            {!active && !done && <button type="button" className="np-button" disabled={busy} onClick={() => void run('open', slug)}>Activate</button>}
+            {row.accepting && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('close', slug)}>Close sign-ups</button>}
+            {!onScreen && done && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('show', slug)}>Show on stream</button>}
+            {onScreen && !done && <button type="button" className="np-button" disabled={busy || count === 0} onClick={() => void run('draw', slug)}>{row.winners.length ? 'Draw the next winner' : 'Draw a winner'}</button>}
             {row.winners.length > 0 && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => { if (window.confirm(row.winners[row.winners.length - 1] + ' will lose this prize and a new winner will be drawn. Redraw?')) void run('redraw', slug); }}>Redraw</button>}
           </div>
         </>}
@@ -213,13 +220,82 @@ function GiveawayHost() {
   </main>;
 }
 
-/** Entry links for /react. The form and the official rules stay on the stream site. */
+const ENTERED_KEY = 'north-pole-giveaway-entered-v1';
+function readEntered(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(ENTERED_KEY) || '{}') as Record<string, number>; } catch { return {}; }
+}
+
+/** The sign-up on /react. It shows the one drawing the host activated, or nothing. */
 export function GiveawayEntryCard() {
-  const feed = useGiveaway(10000);
-  if (!feed?.open.length) return null;
+  const feed = useGiveaway(5000);
+  const [entered, setEntered] = useState(readEntered);
+  const current = feed?.current;
+  if (!current) return null;
+  const isIn = current.slug in entered;
+  if (!isIn && !feed.signup) return null;
+
+  function remember(slug: string, entryId: number) {
+    const next = { ...readEntered(), [slug]: entryId };
+    setEntered(next);
+    try { localStorage.setItem(ENTERED_KEY, JSON.stringify(next)); } catch { /* the stream site still has the entry */ }
+  }
+
   return <section className="giveaway-entry" aria-label="Giveaway">
-    <p className="studio-kicker">Giveaway open now</p>
-    {feed.open.map(item => <a key={item.slug} href={item.enterUrl} target="_blank" rel="noreferrer"><span>🎁 {item.title}</span><b>Enter</b></a>)}
-    <small>No purchase necessary. US residents, 18 or older. <a href={feed.rulesUrl} target="_blank" rel="noreferrer">Official rules</a></small>
+    <p className="studio-kicker">{current.kind === 'practice' ? 'Practice giveaway' : 'Giveaway'}</p>
+    <h2>{current.title}</h2>
+    {isIn
+      ? <p className="giveaway-in" role="status">{current.accepting ? 'You’re in! Watch the stream for the draw.' : 'You’re in, and entries are closed. Watch the stream for the draw.'}</p>
+      : feed.signup && <GiveawayForm key={current.slug} slug={current.slug} signup={feed.signup} onEntered={entryId => remember(current.slug, entryId)} />}
   </section>;
+}
+
+const TOKEN_LIFE_MS = 60 * 60 * 1000;
+
+function GiveawayForm({ slug, signup, onEntered }: { slug: string; signup: NonNullable<GiveawayFeed['signup']>; onEntered: (entryId: number) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [offerPage, setOfferPage] = useState(false);
+  // The stream site times each form from its token, so keep the first one until it gets old.
+  const token = useRef({ value: signup.token, at: Date.now() });
+  useEffect(() => {
+    if (Date.now() - token.current.at > TOKEN_LIFE_MS) token.current = { value: signup.token, at: Date.now() };
+  }, [signup.token]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, key) => fields.set(key, String(value)));
+    fields.set('form_token', token.current.value);
+    setBusy(true);
+    setProblem('');
+    try {
+      const response = await fetch(signup.postUrl, { method: 'POST', body: fields });
+      const body = await response.json().catch(() => null) as { entryId?: number; error?: string } | null;
+      if (response.ok || response.status === 409) onEntered(body?.entryId || 0);
+      else if (body?.error) setProblem(body.error);
+      else throw new Error('no answer');
+    } catch {
+      setProblem('That did not go through. You can enter on the full page instead.');
+      setOfferPage(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const id = 'giveaway-' + slug;
+  return <form onSubmit={event => void submit(event)}>
+    <label htmlFor={id + '-name'}>Name</label>
+    <input id={id + '-name'} name="name" required minLength={2} maxLength={60} autoComplete="name" />
+    <label htmlFor={id + '-email'}>Email</label>
+    <input id={id + '-email'} name="email" type="email" required maxLength={200} autoComplete="email" />
+    <label className="giveaway-check"><input type="checkbox" name="us" value="yes" required /><span>I live in the United States</span></label>
+    <label className="giveaway-check"><input type="checkbox" name="adult" value="yes" required /><span>I am 18 or older</span></label>
+    <label className="giveaway-check"><input type="checkbox" name="sponsors" value="yes" required /><span>The stream’s sponsors can have my name and email and contact me</span></label>
+    <label className="giveaway-check"><input type="checkbox" name="release" value="yes" required /><span>If I win, you can share my name and that I won, and I’ll post about winning on social media</span></label>
+    <label className="giveaway-trap" aria-hidden="true">Company<input name="company_site" tabIndex={-1} autoComplete="off" /></label>
+    <button type="submit" disabled={busy}>{busy ? 'Entering…' : 'Enter the giveaway'}</button>
+    {problem && <p className="giveaway-problem" role="alert">{problem} {offerPage && <a href={signup.pageUrl} target="_blank" rel="noreferrer">Open the entry page</a>}</p>}
+    <small>By entering you agree to the <a href={signup.rulesUrl} target="_blank" rel="noreferrer">official rules</a>. No purchase necessary. One entry per person, and one win per person across the stream.</small>
+  </form>;
 }

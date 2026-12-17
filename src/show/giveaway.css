@@ -29,12 +29,21 @@
 .giveaway-pick { display: grid; gap: 8px; width: 100%; font-weight: 800; }
 .giveaway-pick select { width: 100%; min-height: 48px; padding: 10px 12px; border: 2px solid #c6dbcc; border-radius: 12px; background: #fff; color: #254f55; font: inherit; }
 
-.giveaway-entry { display: grid; gap: 9px; margin-bottom: 26px; padding: 16px; border: 2px solid #eccb7b; border-radius: 18px; background: #fff4d2; }
-.giveaway-entry .studio-kicker { margin: 0; color: #7a4e06; font-size: 12px; }
-.giveaway-entry > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 8px 8px 14px; border-radius: 14px; background: #fffbed; color: #254f55; font-size: 14px; font-weight: 800; line-height: 1.35; text-decoration: none; }
-.giveaway-entry > a b { flex: none; padding: 10px 14px; border-radius: 10px; background: #b53336; color: #fff; }
-.giveaway-entry small { color: #5d5232; font-size: 11px; line-height: 1.5; }
-.giveaway-entry small a { color: inherit; }
+.giveaway-entry { margin-bottom: 26px; padding: 18px; border: 2px solid #eccb7b; border-radius: 18px; background: #fff4d2; color: #254f55; }
+.giveaway-entry .studio-kicker { margin: 0 0 4px; color: #7a4e06; font-size: 12px; }
+.giveaway-entry h2 { margin: 0 0 14px; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
+.giveaway-entry form { display: grid; gap: 8px; }
+.giveaway-entry label { font-size: 13px; font-weight: 800; }
+.giveaway-entry form > input { width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 14px; border: 1px solid #a9bdb5; border-radius: 12px; background: #fff; color: #254f55; font: 600 16px 'JetBrains Mono', monospace; }
+.giveaway-check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.giveaway-check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #b53336; }
+.giveaway-entry a { color: #9a262c; text-decoration: underline; }
+.giveaway-trap { position: absolute; left: -9999px; }
+.giveaway-entry button { min-height: 52px; border: 0; border-radius: 14px; background: #b53336; box-shadow: 0 4px 0 #782b35; color: #fff; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
+.giveaway-entry button:disabled { opacity: .65; }
+.giveaway-entry small { margin-top: 6px; color: #5d5232; font-size: 11px; line-height: 1.5; }
+.giveaway-problem { margin: 0; color: #85252e; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.giveaway-in { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.45; }
 .studio-button.studio-button-giveaway { border-color: #e2b84a; background: #fbd475; box-shadow: 0 3px 0 #e2b84a; }
 
 @media (prefers-reduced-motion: reduce) { .giveaway-confetti { display: none; } }
