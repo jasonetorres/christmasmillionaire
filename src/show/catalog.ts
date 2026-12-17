@@ -3,7 +3,7 @@ export const shows = [
   { id: 'feud', title: 'Holiday Family Feud', icon: '☃️', description: 'Find the answers on the survey board.' },
   { id: 'wheel', title: 'Wheel of Winter', icon: '❄️', description: 'Spin, call a letter, and solve the holiday puzzle.' },
   { id: 'deal', title: 'Deal or No Sleigh', icon: '🎁', description: 'Pick a gift and decide when to take the banker’s offer.' },
-  { id: 'password', title: 'North Pole Password', icon: '🔑', description: 'Give one-word clues and guess the hidden holiday word.' },
+  { id: 'sleigh', title: 'Sleigh What?', icon: '🛷', description: 'The crowd writes the jokes. The guest picks the winner.' },
 ] as const;
 
 export const schedule = [
@@ -11,7 +11,7 @@ export const schedule = [
   { id: 'feud', time: '3:00–4:00 PM ET', name: 'Holiday Family Feud', icon: '☃️', description: 'Find the answers on the survey board.' },
   { id: 'wheel', time: '4:00–5:00 PM ET', name: 'Wheel of Winter', icon: '❄️', description: 'Spin, call a letter, and solve the holiday puzzle.' },
   { id: 'deal', time: '5:00–6:00 PM ET', name: 'Deal or No Sleigh', icon: '🎁', description: 'Pick a gift and decide when to take the banker’s offer.' },
-  { id: 'password', time: '6:00–7:00 PM ET', name: 'North Pole Password', icon: '🔑', description: 'Give one-word clues and guess the hidden holiday word.' },
+  { id: 'sleigh', time: '6:00–7:00 PM ET', name: 'Sleigh What?', icon: '🛷', description: 'The crowd writes the jokes. The guest picks the winner.' },
   { id: 'millionaire', time: '7:00–8:00 PM ET', name: 'Christmas Millionaire', icon: '⭐', description: 'Climb the money ladder with three lifelines.' },
 ] as const;
 
@@ -42,9 +42,45 @@ export const surveys = [
   ['Name something that goes wrong with holiday lights.', [['Tangled wires', 36], ['A dead bulb', 28], ['Cord too short', 16], ['They fall down', 11], ['Wrong color', 9]]],
 ] as const;
 
-export const passwords = [
-  'Tinsel', 'Mistletoe', 'Snowflake', 'Reindeer', 'Ornament', 'Chimney',
-  'Fruitcake', 'Stocking', 'Nutcracker', 'Sleigh', 'Wreath', 'Gingerbread',
-  'Workshop', 'Snowman', 'Eggnog', 'Icicle', 'Caroler', 'Poinsettia',
-  'Fireplace', 'December', 'Ribbon', 'Blizzard', 'Cocoa', 'Evergreen',
-];
+export const sleighPrompts = [
+  'The worst thing to hear Santa say coming down the chimney',
+  'What the reindeer really talk about on the flight home',
+  'A terrible name for a tenth reindeer',
+  "What the elves' union is demanding this year",
+  'The one gift that gets you uninvited next Christmas',
+  'The worst thing to find in your stocking',
+  "Santa's Wi-Fi password",
+  'A rejected Christmas movie title',
+  'What Frosty googles at 3 AM',
+  "The real reason Rudolph's nose is red",
+  'The worst thing to write in a Christmas card to your boss',
+  'A holiday candle scent nobody asked for',
+  'What Mrs. Claus does the second Santa leaves on Christmas Eve',
+  "The worst way to find out Santa isn't coming",
+  'A one-star review of the North Pole',
+  "What the gingerbread man's last words were",
+  'Something you should never say at the office holiday party',
+  'The new thing that gets you on the naughty list',
+  "What's actually inside the fruitcake",
+  'The commit message Santa wrote at 11:59 PM on Christmas Eve',
+  "A bug in Santa's delivery app",
+  'What the snowman does for a living in July',
+  'The worst toy an elf ever shipped',
+  'The one thing Grandma should not have said at dinner',
+  'A bad excuse for showing up without a gift',
+  "What the Elf on the Shelf saw that it can't unsee",
+  'A Christmas carol rewritten by a tired developer: the title',
+  'The worst thing to use as tree decorations',
+  "What Santa's GPS says when he misses a house",
+  'The strangest thing anyone ever asked a mall Santa',
+  'What the cookies and milk are secretly for',
+  'A terrible slogan for a Christmas tree farm',
+  'What your dog would ask Santa for',
+  'The secret ingredient in the eggnog',
+  'The worst thing to yell during a quiet snowfall',
+  'How you can tell your neighbor has too many lights',
+  'The most passive-aggressive Christmas gift',
+  'What Santa puts on his resume',
+  "The North Pole's least popular tourist attraction",
+  'What the last present under the tree turned out to be',
+] as const;

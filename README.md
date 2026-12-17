@@ -17,14 +17,14 @@ The site is a Vite + React app on Vercel. The browser never talks to the databas
 | `/games/feud` | Host board for Holiday Family Feud, 3:00–4:00 PM ET |
 | `/games/wheel` | Host board for Wheel of Winter, 4:00–5:00 PM ET |
 | `/games/deal` | Host board for Deal or No Sleigh, 5:00–6:00 PM ET |
-| `/games/password` | Host board for North Pole Password, 6:00–7:00 PM ET |
+| `/games/sleigh` | Host board for Sleigh What?, 6:00–7:00 PM ET. Phones send answers, the host puts 3 to 6 on the ballot, everyone votes for two, and the guest picks the winner from the top two |
 | `/games/:id?display=1` | 1280×720 stream view for that game |
 | `/hostjt` | Christmas Millionaire host controls, 7:00–8:00 PM ET. Asks for the host code, then calls `/api/host` |
 | `/displayurl` | Christmas Millionaire 1280×720 stream view. Polls `/api/state` every 2 seconds |
 | `/vote` | Older Millionaire vote page. The stream QR uses `/react`, which posts to the same `/api/votes` route |
 | `/santa` | Standalone Santa call. Same findsanta.app voice as Phone a Friend |
 
-The five hourly games keep their boards in this browser. They render with no database. Host messages and sound cues do too: if `DATABASE_URL` is missing, the control room sends them to the open stream display in the same browser. Viewer reactions, Ask the Audience votes, and the play-along from other phones need the database. The control room publishes which game is live after the stream host code is saved, and each host board publishes the public prompt (never the password, the unrevealed survey answers, or a price before it is revealed).
+The five hourly games keep their boards in this browser. They render with no database. Host messages and sound cues do too: if `DATABASE_URL` is missing, the control room sends them to the open stream display in the same browser. Viewer reactions, Ask the Audience votes, and the play-along from other phones need the database. The control room publishes which game is live after the stream host code is saved, and each host board publishes the public prompt (never the unrevealed survey answers, or a price before it is revealed).
 
 ## Environment variables
 
@@ -107,7 +107,7 @@ Open `/`. Host Panel asks for `HOST_CODE`. Display and Vote update from the data
 4. Start New Game. Questions go from level 1 to level 15.
 5. Lifelines, once each: 50/50, Phone a Friend, Ask the Audience.
 6. Emoji reactions on `/react` work throughout the show. Ask the Audience votes are accepted on that same page, and on `/vote`, only while that lifeline is open. Both pages post to `/api/votes`, which is what the broadcast bars read.
-7. Save the stream host code in the control room so `/react` follows the lineup. The other games then take a bid, a survey answer, a letter, a deal vote, or a one-word password guess. Those stay off the broadcast. The host board shows the tally.
+7. Save the stream host code in the control room so `/react` follows the lineup. The other games then take a bid, a survey answer, a letter, a deal vote, or a Sleigh What? answer. Those stay off the broadcast, except the answers the host puts on the Sleigh What? ballot. The host board shows the tally.
 
 ## Later: landing page, chat votes, donation lifelines
 

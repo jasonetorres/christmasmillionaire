@@ -109,7 +109,7 @@ function DrawingBoard({ drawing }: { drawing: LiveDrawing }) {
 }
 
 const CONFETTI = ['#fbd475', '#bd373b', '#1f8a45', '#8fd3f0'];
-function Confetti() {
+export function Confetti() {
   const [bits] = useState(() => Array.from({ length: 60 }, (_, i) => ({
     left: Math.random() * 100 + '%',
     backgroundColor: CONFETTI[i % CONFETTI.length],

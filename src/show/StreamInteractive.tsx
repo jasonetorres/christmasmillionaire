@@ -209,7 +209,7 @@ export function StreamBroadcastEffects() {
 const CHOICES = ['A', 'B', 'C', 'D'] as const;
 
 export function StreamAudiencePage() {
-  const { snapshot, setSnapshot } = useGameState();
+  const { snapshot, setSnapshot } = useGameState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('Tap a reaction to send it to the stream.');
   const [selected, setSelected] = useState('');

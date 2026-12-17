@@ -5,8 +5,9 @@ import type { FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PlayalongHostPulse } from './AudiencePlay';
 import { BroadcastFrame } from './BroadcastFrame';
-import { passwords, prices, puzzles, shows, surveys } from './catalog';
-import { publishSnapshot } from './playalong';
+import { prices, puzzles, shows, surveys } from './catalog';
+import { freshSleigh, publishSnapshot, SleighBoard } from './playalong';
+import { SleighDisplay, SleighHost } from './SleighWhat';
 
 type Game = typeof shows[number]['id'];
 type Board = {
@@ -14,7 +15,7 @@ type Board = {
   scores: number[];
   team: number;
   strikes: number;
-  clues?: string[];
+  sleigh?: SleighBoard;
   revealed: number[];
   guesses: number[];
   settled: boolean;
@@ -35,7 +36,7 @@ const wedges = [100, 250, 500, 0, 300, 750, -1, 400];
 const teams = ['Team Holly', 'Team Pine'];
 const clean = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, '');
 const initial = (round = 0, scores = [0, 0]): Board => ({
-  round, scores, clues: [], team: round % 2, strikes: 0, revealed: [], guesses: [], settled: false,
+  round, scores, sleigh: freshSleigh(), team: round % 2, strikes: 0, revealed: [], guesses: [], settled: false,
   letters: [], spin: null, rotation: 0, message: '', gifts: [], held: null, offer: null, offers: [], prize: null,
   epoch: Date.now(),
 });
@@ -275,58 +276,16 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     </>;
   }
 
-  function renderPassword() {
-    const password = passwords[board.round % passwords.length];
-    const clues = board.clues ?? [];
-    const points = Math.max(1, 5 - board.strikes);
-
-    function giveClue(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      const clue = entry.trim();
-      if (!/^[a-z]+$/i.test(clue) || clean(clue) === clean(password) || clues.some(value => clean(value) === clean(clue))) {
-        update({ message: 'Use one new word other than the password.' });
-        return;
-      }
-      update({ clues: [...clues, clue], message: '' });
-      setEntry('');
-    }
-
-    function pass() {
-      setEntry('');
-      update({ strikes: board.strikes + 1, team: 1 - board.team, message: 'Turn passes to ' + teams[1 - board.team] + '.' });
-    }
-
-    function correct() {
-      setEntry('');
-      update({ settled: true, scores: award(board.team, points), message: teams[board.team] + ' earns ' + points + (points === 1 ? ' point.' : ' points.') });
-    }
-
-    return <>
-      <p className="np-label">{teams[board.team]} · {points} {points === 1 ? 'point' : 'points'} available</p>
-      <h2>{board.settled ? password : 'Guess the password'}</h2>
-      <div className="np-actions" aria-label="Clues">
-        {(display ? clues.slice(-6) : clues).map(clue => <span className="np-tile" key={clue}>{clue}</span>)}
-        {!clues.length && !board.settled && <p>Waiting for the first clue.</p>}
-      </div>
-      {!display && !board.settled && <div className="np-controls">
-        <p><strong>Host and clue giver only:</strong> {password}</p>
-        <p>Post one word as a clue, then let the team guess out loud. Pass after a miss.</p>
-        <form className="np-actions" onSubmit={giveClue}>
-          <label>One-word clue <input value={entry} required maxLength={32} onChange={event => setEntry(event.target.value)} /></label>
-          <button className="np-button">Post clue</button>
-        </form>
-        <div className="np-actions">
-          <button className="np-button" disabled={!clues.length} onClick={correct}>Correct guess</button>
-          <button className="np-button np-secondary" onClick={pass}>Pass turn</button>
-          <button className="np-button np-secondary" onClick={() => update({ settled: true, message: 'Password revealed. No points awarded.' })}>Reveal and end round</button>
-        </div>
-      </div>}
-    </>;
+  function renderSleigh() {
+    const sleigh = board.sleigh ?? freshSleigh();
+    if (display) return <SleighDisplay key={board.epoch} round={board.round} epoch={board.epoch} sleigh={sleigh} />;
+    return <SleighHost key={board.epoch} round={board.round} epoch={board.epoch} sleigh={sleigh} onSkip={() => reset(true)}
+      onChange={(changes) => update({ sleigh: { ...sleigh, ...changes }, settled: changes.phase === 'won' })} />;
   }
 
-  const games: Record<Game, () => JSX.Element> = { price: renderPrice, feud: renderFeud, wheel: renderWheel, deal: renderDeal, password: renderPassword };
+  const games: Record<Game, () => JSX.Element> = { price: renderPrice, feud: renderFeud, wheel: renderWheel, deal: renderDeal, sleigh: renderSleigh };
   if (display) {
-    const scores = show.id !== 'deal' && <div className="broadcast-scores">
+    const scores = show.id !== 'deal' && show.id !== 'sleigh' && <div className="broadcast-scores">
       {teams.map((team, i) => <div key={team}><span>{team}</span><strong>{board.scores[i]}</strong></div>)}
     </div>;
     return (
@@ -344,12 +303,12 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     {!display && <nav className="np-actions np-host-bar">
       <Link to="/">← Lineup</Link>
       <a href={'/games/' + show.id + '?display=1'} target="_blank" rel="noreferrer">Open display ↗</a>
-      {board.settled && <button className="np-button" type="button" onClick={() => reset(true)}>{show.id === 'deal' ? 'Next game' : 'Next round'}</button>}
+      {board.settled && <button className="np-button" type="button" onClick={() => reset(true)}>{show.id === 'deal' ? 'Next game' : show.id === 'sleigh' ? 'Next prompt' : 'Next round'}</button>}
       <button className="np-button np-secondary" type="button" onClick={() => { if (window.confirm('Reset the board and scores?')) reset(); }}>Reset board</button>
     </nav>}
-    <header className="np-panel np-hero"><p className="np-label">North Pole dispatch · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</p><h1>{show.icon} {show.title}</h1><p>{show.description}</p></header>
+    {show.id !== 'sleigh' && <header className="np-panel np-hero"><p className="np-label">North Pole dispatch · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</p><h1>{show.icon} {show.title}</h1><p>{show.description}</p></header>}
     {storageError && <p role="alert">This browser blocked saved state. Play from the host board.</p>}
-    {show.id !== 'deal' && <div className="np-tiles np-score">{teams.map((team, i) => <div className="np-tile" key={team}><span>{team}</span><strong>{board.scores[i]}</strong></div>)}</div>}
+    {show.id !== 'deal' && show.id !== 'sleigh' && <div className="np-tiles np-score">{teams.map((team, i) => <div className="np-tile" key={team}><span>{team}</span><strong>{board.scores[i]}</strong></div>)}</div>}
     <section className="np-panel np-board">
       {games[show.id]()}
       <p role="status" className="np-status">{board.message}</p>

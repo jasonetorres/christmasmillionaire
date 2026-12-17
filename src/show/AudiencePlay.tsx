@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { getActorKey } from '../lib/audience';
-import { fetchHostPlayalong, fetchPlayalong, hostPulse, money, Playalong, PlayTally, submitPlayalong } from './playalong';
+import { fetchHostPlayalong, fetchPlayalong, hostPulse, money, Playalong, playKey, PlayTally, submitPlayalong } from './playalong';
 import type { VoteCounts } from '../lib/api';
 
 const COPY = {
@@ -8,7 +8,7 @@ const COPY = {
   feud: { kicker: 'HOLIDAY FAMILY FEUD', title: 'Name something', intro: 'Send one answer for the survey. The host still runs the board.' },
   wheel: { kicker: 'WHEEL OF WINTER', title: 'Call a letter', intro: 'Pick the letter you want this team to call.' },
   deal: { kicker: 'DEAL OR NO SLEIGH', title: 'Banker is calling', intro: 'Vote with the studio. The player still makes the call.' },
-  password: { kicker: 'NORTH POLE PASSWORD', title: 'Guess the word', intro: 'One word. Your guess stays off the broadcast.' },
+  sleigh: { kicker: 'SLEIGH WHAT?', title: 'Make the guest laugh', intro: 'You write it. Everyone votes. The guest picks the winner.' },
 } as const;
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -28,6 +28,7 @@ function crowdLine(data: Playalong) {
     return 'Deal ' + Math.round(deal / total * 100) + '% · No deal ' + Math.round(pass / total * 100) + '%';
   }
   if (!count) return '';
+  if (data.gameId === 'sleigh') return data.board.phase === 'vote' ? count + (count === 1 ? ' vote is in.' : ' votes are in.') : count + (count === 1 ? ' answer is in.' : ' answers are in.');
   if (data.gameId === 'price') return count + (count === 1 ? ' bid is in.' : ' bids are in.');
   return count + (count === 1 ? ' guess is in.' : ' guesses are in.');
 }
@@ -38,13 +39,22 @@ export function PlayalongPanel({ onActive }: { onActive?: (active: boolean) => v
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState('');
   const actorKey = getActorKey();
+  const latest = useRef<Playalong | null>(null);
+  latest.current = data;
 
   useEffect(() => {
     let mounted = true;
     const load = async () => {
       try {
-        const next = await fetchPlayalong(actorKey);
-        if (mounted) setData(next);
+        const next = await fetchPlayalong();
+        // Ask for this phone's own answer only when the question has changed.
+        const known = latest.current;
+        const full = known && playKey(known) === playKey(next) ? next : await fetchPlayalong(actorKey);
+        if (!mounted) return;
+        setData(current => {
+          const own = full === next ? (current && playKey(current) === playKey(next) ? current.mine : null) : full.mine;
+          return { ...full, mine: own };
+        });
       } catch {
         // Keep the last board. The next poll retries.
       }
@@ -61,11 +71,11 @@ export function PlayalongPanel({ onActive }: { onActive?: (active: boolean) => v
     onActive?.(Boolean(data && data.gameId !== 'idle'));
   }, [data, onActive]);
 
-  async function send(action: string, value: string) {
+  async function send(action: string, value: string, name = '') {
     setBusy(true);
     setNotice('');
     try {
-      setData(await submitPlayalong(actorKey, action, value));
+      setData(await submitPlayalong(actorKey, action, value, name));
       setDraft('');
       setNotice('');
     } catch (error) {
@@ -108,7 +118,7 @@ export function PlayalongPanel({ onActive }: { onActive?: (active: boolean) => v
     {data.gameId === 'feud' && <FeudPlay board={board} mine={mine} draft={draft} setDraft={setDraft} busy={busy} onSubmit={(event) => onText(event, 'guess', draft)} />}
     {data.gameId === 'wheel' && <WheelPlay board={board} mine={mine} busy={busy} onLetter={(letter) => void send('letter', letter)} />}
     {data.gameId === 'deal' && <DealPlay board={board} mine={mine} tally={data.tally} busy={busy} onCall={(call) => void send('call', call)} />}
-    {data.gameId === 'password' && <PasswordPlay board={board} mine={data.mine} draft={draft} setDraft={setDraft} busy={busy} onSubmit={(event) => onText(event, 'guess', draft)} />}
+    {data.gameId === 'sleigh' && <SleighPlay key={playKey(data)} board={board} mine={mine} busy={busy} onSend={(action, value, name) => void send(action, value, name)} />}
     <p className="stream-play-crowd">{notice || crowdLine(data)}</p>
   </section>;
 }
@@ -208,27 +218,63 @@ function DealPlay({ board, mine, tally, busy, onCall }: {
   </>;
 }
 
-function PasswordPlay({ board, mine, draft, setDraft, busy, onSubmit }: {
+const NAME_KEY = 'north-pole-player-name-v1';
+
+function SleighPlay({ board, mine, busy, onSend }: {
   board: Playalong['board'];
-  mine: Playalong['mine'];
-  draft: string;
-  setDraft: (value: string) => void;
+  mine: string;
   busy: boolean;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSend: (action: string, value: string, name?: string) => void;
 }) {
-  const clues = board.clues || [];
+  const [idea, setIdea] = useState('');
+  const [name, setName] = useState(() => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } });
+  const [picks, setPicks] = useState<number[]>([]);
+  const ballot = board.ballot || [];
+  const finalists = board.finalists || [];
+  const winner = board.winner == null ? null : ballot[board.winner];
+  const voted = mine ? mine.split(',').map(Number) : [];
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (idea.trim().length < 2) return;
+    try { localStorage.setItem(NAME_KEY, name.trim()); } catch { /* the name still goes with this idea */ }
+    onSend('idea', idea.trim(), name.trim());
+    setIdea('');
+  }
+  const toggle = (index: number) => setPicks(current => current.includes(index) ? current.filter(item => item !== index) : [...current, index].slice(-2));
+
   return <>
-    <div className="stream-clues" aria-label="Clues">
-      {clues.length ? clues.map((clue) => <span key={clue}>{clue}</span>) : <p>Waiting for the first clue.</p>}
-    </div>
-    {mine?.correct && <p className="stream-play-result">That's the password. Let the team say it.</p>}
-    {mine && mine.correct === false && <p className="stream-play-mine">Not {mine.value}. Watch the next clue.</p>}
-    {!board.settled && <form className="stream-play-form" onSubmit={onSubmit}>
-      <label>One word
-        <input maxLength={32} required value={draft} onChange={(event) => setDraft(event.target.value.replace(/[^a-z]/gi, ''))} placeholder="Your guess" />
-      </label>
-      <button type="submit" disabled={busy || draft.trim().length < 2}>Lock guess</button>
-    </form>}
+    <p className="stream-play-prompt">{board.prompt}</p>
+    {board.phase === 'ready' && <p className="stream-play-mine">Start thinking. You can send your answer in a moment.</p>}
+    {board.phase === 'write' && <>
+      {mine && <p className="stream-play-mine">You sent: {mine}</p>}
+      <form className="stream-play-form" onSubmit={submit}>
+        <label>{mine ? 'Got a better one?' : 'Your answer'}
+          <input maxLength={80} required value={idea} onChange={event => setIdea(event.target.value)} placeholder="Make it funny" />
+        </label>
+        <label>Name for the screen (optional)
+          <input maxLength={24} value={name} onChange={event => setName(event.target.value)} autoComplete="nickname" placeholder="First name or handle" />
+        </label>
+        <button type="submit" className="is-main" disabled={busy || idea.trim().length < 2}>{mine ? 'Swap my answer' : 'Send it'}</button>
+      </form>
+    </>}
+    {board.phase === 'vote' && (voted.length
+      ? <>
+        <p className="stream-play-result">Your two picks are in.</p>
+        {voted.map(index => <p className="stream-play-mine" key={index}>{ballot[index]?.text}</p>)}
+      </>
+      : <>
+        <p className="stream-play-meta">Tap your two favorites.</p>
+        <div className="stream-poll-list stream-sleigh-list">
+          {ballot.map((item, index) => <button key={index} type="button" aria-pressed={picks.includes(index)} className={picks.includes(index) ? 'is-selected' : ''} onClick={() => toggle(index)}><b>{picks.includes(index) ? '✓' : index + 1}</b><span>{item.text}</span></button>)}
+        </div>
+        <div className="stream-play-form"><button type="button" className="is-main" disabled={busy || picks.length !== 2} onClick={() => onSend('vote', picks.join(','))}>{picks.length === 2 ? 'Send my two picks' : 'Pick ' + (2 - picks.length) + (picks.length ? ' more' : '')}</button></div>
+      </>)}
+    {board.phase === 'final' && <>
+      <p className="stream-play-result">The guest is choosing. Sway them with a reaction!</p>
+      {finalists.map(index => <p className="stream-play-mine" key={index}>{ballot[index]?.text}</p>)}
+    </>}
+    {board.phase === 'won' && winner && <p className="stream-play-result">The guest picked: {winner.text}{winner.name ? ' — ' + winner.name : ''}</p>}
   </>;
 }
 

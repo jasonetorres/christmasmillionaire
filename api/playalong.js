@@ -14,10 +14,11 @@ function hostAuthorized(request) {
 export async function GET(request) {
   try {
     const url = new URL(request.url);
-    return json(await getPlayalong({
-      actorKey: url.searchParams.get('actor') || '',
-      host: hostAuthorized(request),
-    }));
+    const actorKey = url.searchParams.get('actor') || '';
+    const host = url.searchParams.has('host');
+    const response = json(await getPlayalong({ actorKey, host: host && hostAuthorized(request) }));
+    response.headers.set('Cache-Control', actorKey || host ? 'no-store' : 'public, max-age=0, s-maxage=1');
+    return response;
   } catch (error) {
     return errorResponse(error);
   }

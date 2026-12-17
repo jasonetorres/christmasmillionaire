@@ -1,0 +1,39 @@
+.broadcast--sleigh .broadcast-board { padding: 20px 26px; align-content: stretch; justify-items: stretch; }
+.sleigh { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 0; height: 100%; }
+.sleigh h2 { margin: 0; color: #412869; font-size: 40px; }
+.sleigh--vote h2, .sleigh--final h2, .sleigh--won h2 { font-size: 26px; }
+.sleigh--vote { gap: 11px; }
+.sleigh--vote h2 { max-width: none; font-size: 24px; }
+.sleigh-call { margin: 0; padding: 10px 22px; border-radius: 999px; background: #412869; color: #fff; font-size: 18px; font-weight: 800; }
+.sleigh--vote .sleigh-call { padding: 7px 18px; font-size: 16px; }
+.sleigh-counters { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; max-width: 520px; }
+.sleigh-counters div { display: grid; gap: 4px; padding: 18px; border: 2px solid #dac9ed; border-radius: 22px; background: #f4ecff; color: #412869; }
+.sleigh-counters strong { font-size: 54px; line-height: 1; }
+.sleigh-counters span { font-size: 14px; font-weight: 700; }
+.sleigh-ballot { display: grid; gap: 7px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sleigh-ballot li { display: flex; align-items: center; gap: 14px; min-height: 46px; box-sizing: border-box; padding: 4px 14px 4px 6px; border: 2px solid #dac9ed; border-radius: 16px; background: #f9f4ff; color: #412869; font-size: 17px; font-weight: 800; line-height: 1.18; text-align: left; }
+.sleigh-ballot b { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #412869; color: #fff; }
+.sleigh-ballot span, .sleigh-finalists p, .sleigh-winner p { min-width: 0; overflow-wrap: anywhere; }
+.sleigh-finalists { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; flex: 1; min-height: 0; max-height: 320px; }
+.sleigh-finalists > div { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 10px; padding: 18px; border: 4px solid #7655a4; border-radius: 24px; background: #f9f4ff; color: #412869; }
+.sleigh-finalists b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #412869; color: #fff; font-size: 24px; }
+.sleigh-finalists p { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.sleigh-finalists span { font-size: 14px; font-weight: 700; }
+.sleigh-winner { position: relative; display: grid; place-content: center; justify-items: center; gap: 16px; width: 100%; flex: 1; max-height: 380px; box-sizing: border-box; padding: 22px; overflow: hidden; border: 4px solid #e8b923; border-radius: 24px; background: #fff; }
+.sleigh-winner > span { color: #bd373b; font-size: 22px; font-weight: 800; }
+.sleigh-winner p { margin: 0; color: #412869; font-size: 36px; font-weight: 800; line-height: 1.15; }
+.sleigh-winner strong { color: #7a4e06; font-size: 24px; }
+
+.sleigh-host { display: grid; gap: 14px; justify-items: start; width: 100%; text-align: left; }
+.sleigh-host h2, .sleigh-host p { margin: 0; }
+.sleigh-ideas { display: grid; grid-auto-rows: max-content; gap: 7px; width: 100%; max-height: 320px; overflow-y: auto; }
+.sleigh-ideas button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px; border: 2px solid #c6dbcc; border-radius: 12px; background: #fff; color: #254f55; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.sleigh-ideas button[aria-pressed="true"] { border-color: #7655a4; background: #f0e6ff; }
+.sleigh-ideas button:disabled { opacity: .55; cursor: default; }
+.sleigh-ideas span { min-width: 0; overflow-wrap: anywhere; }
+.sleigh-ideas small { display: block; color: #52766e; font-size: 12px; }
+.sleigh-tally { display: grid; gap: 7px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sleigh-tally li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; border-radius: 10px; background: #f0e6ff; font-weight: 700; overflow-wrap: anywhere; }
+.stream-sleigh-list button.is-selected { border-color: #7655a4; background: #f0e6ff; }
+.stream-sleigh-list button span { overflow-wrap: anywhere; }
+.stream-play-form button.is-main { border-color: #412869; background: #412869; box-shadow: 0 4px 0 #2a1747; color: #fff; }

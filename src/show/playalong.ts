@@ -1,7 +1,20 @@
 import { getHostCode } from '../lib/api';
-import { passwords, prices, puzzles, surveys } from './catalog';
+import { prices, puzzles, sleighPrompts, surveys } from './catalog';
 
-export type ShowId = 'idle' | 'price' | 'feud' | 'wheel' | 'deal' | 'password' | 'millionaire';
+export type ShowId = 'idle' | 'price' | 'feud' | 'wheel' | 'deal' | 'sleigh' | 'millionaire';
+
+/** ready: prompt only. write: ideas come in. vote: everyone picks two. final: the guest decides. */
+export type SleighPhase = 'ready' | 'write' | 'vote' | 'final' | 'won';
+export type SleighIdea = { text: string; name: string };
+export type SleighBoard = {
+  phase: SleighPhase;
+  ballot: SleighIdea[];
+  votes: number[];
+  finalists: number[];
+  winner: number | null;
+  endsAt: number | null;
+};
+export const freshSleigh = (): SleighBoard => ({ phase: 'ready', ballot: [], votes: [], finalists: [], winner: null, endsAt: null });
 
 export type PlayBoard = {
   item?: string;
@@ -14,9 +27,12 @@ export type PlayBoard = {
   called?: string[];
   solved?: boolean;
   offer?: number | null;
-  phase?: 'waiting' | 'playing' | 'offer' | 'done';
+  phase?: 'waiting' | 'playing' | 'offer' | 'done' | SleighPhase;
   prize?: number | null;
-  clues?: string[];
+  ballot?: SleighIdea[];
+  votes?: number[];
+  finalists?: number[];
+  winner?: number | null;
 };
 
 export type PlayTally = {
@@ -26,11 +42,13 @@ export type PlayTally = {
   no?: number;
 };
 
-export type PlayMine = { value: string; correct?: boolean } | null;
+export type PlayMine = { value: string } | null;
 
 export type PlayHost = {
   median?: number | null;
-  guesses?: { value: string; count?: number; correct?: boolean }[];
+  guesses?: { value: string; count?: number }[];
+  ideas?: SleighIdea[];
+  votes?: number[];
 };
 
 export type Playalong = {
@@ -52,7 +70,7 @@ export type BoardSnap = {
   gifts: number[];
   offer: number | null;
   prize: number | null;
-  clues?: string[];
+  sleigh?: SleighBoard;
 };
 
 export const money = (cents: number) => new Intl.NumberFormat('en-US', {
@@ -66,31 +84,35 @@ export function buildSnapshot(gameId: string, board: BoardSnap) {
   const epoch = board.epoch || 0;
   if (gameId === 'price') {
     const [item, answer] = prices[round % prices.length];
-    return { gameId, round, epoch, secret: null, board: { item, settled: board.settled, price: board.settled ? answer : null } };
+    return { gameId, round, epoch, board: { item, settled: board.settled, price: board.settled ? answer : null } };
   }
   if (gameId === 'feud') {
     const [prompt, answers] = surveys[round % surveys.length];
-    return { gameId, round, epoch, secret: null, board: { prompt, revealed: board.revealed.length, total: answers.length, settled: board.settled } };
+    return { gameId, round, epoch, board: { prompt, revealed: board.revealed.length, total: answers.length, settled: board.settled } };
   }
   if (gameId === 'wheel') {
     const [category] = puzzles[round % puzzles.length];
-    return { gameId, round, epoch, secret: null, board: { category, called: board.letters, solved: board.settled } };
+    return { gameId, round, epoch, board: { category, called: board.letters, solved: board.settled } };
   }
   if (gameId === 'deal') {
     const phase = !board.gifts.length ? 'waiting' : board.settled ? 'done' : board.offer !== null ? 'offer' : 'playing';
-    return { gameId, round, epoch, secret: null, board: { offer: board.offer, phase, prize: board.settled ? board.prize : null } };
+    return { gameId, round, epoch, board: { offer: board.offer, phase, prize: board.settled ? board.prize : null } };
   }
-  if (gameId === 'password') {
-    return {
-      gameId,
-      round,
-      epoch,
-      secret: passwords[round % passwords.length],
-      board: { clues: (board.clues || []).slice(-8), settled: board.settled },
-    };
+  if (gameId === 'sleigh') {
+    const { phase, ballot, votes, finalists, winner } = board.sleigh ?? freshSleigh();
+    const won = phase === 'won';
+    // Names stay off the phones until the guest has picked.
+    return { gameId, round, epoch, board: {
+      prompt: sleighPrompts[round % sleighPrompts.length], phase, finalists, winner,
+      ballot: phase === 'ready' || phase === 'write' ? [] : ballot.map(({ text, name }) => ({ text, name: won ? name : '' })),
+      votes: phase === 'final' || won ? votes : [],
+    } };
   }
-  return { gameId, round, epoch, secret: null, board: {} };
+  return { gameId, round, epoch, board: {} };
 }
+
+/** Changes whenever a viewer's earlier answer stops applying. */
+export const playKey = (data: Playalong) => [data.gameId, data.round, data.epoch, data.board.offer ?? '', data.gameId === 'sleigh' ? data.board.phase : ''].join(':');
 
 async function readPlayalong(response: Response): Promise<Playalong> {
   const body = await response.json().catch(() => ({}));
@@ -99,22 +121,22 @@ async function readPlayalong(response: Response): Promise<Playalong> {
 }
 
 export async function fetchPlayalong(actorKey?: string): Promise<Playalong> {
-  const url = actorKey ? '/api/playalong?actor=' + encodeURIComponent(actorKey) : '/api/playalong';
-  return readPlayalong(await fetch(url, { cache: 'no-store' }));
+  // Without a viewer key every phone gets the same cached copy, so a crowd does not flood the database.
+  return readPlayalong(await fetch(actorKey ? '/api/playalong?actor=' + encodeURIComponent(actorKey) : '/api/playalong'));
 }
 
 export async function fetchHostPlayalong(): Promise<Playalong> {
-  return readPlayalong(await fetch('/api/playalong', {
+  return readPlayalong(await fetch('/api/playalong?host=1', {
     cache: 'no-store',
     headers: { 'x-host-code': getHostCode() },
   }));
 }
 
-export async function submitPlayalong(actorKey: string, action: string, value: string) {
+export async function submitPlayalong(actorKey: string, action: string, value: string, name = '') {
   return readPlayalong(await fetch('/api/playalong', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, value, actorKey }),
+    body: JSON.stringify({ action, value, name, actorKey }),
   }));
 }
 
@@ -163,11 +185,6 @@ export function hostPulse(gameId: string, data: Playalong) {
     const total = deal + pass;
     if (!total) return data.board.phase === 'offer' ? 'Audience has not voted on this offer yet' : '';
     return 'Audience: Deal ' + Math.round(deal / total * 100) + '% · No deal ' + Math.round(pass / total * 100) + '%';
-  }
-  if (gameId === 'password') {
-    const guesses = data.host?.guesses || [];
-    if (!guesses.length) return '';
-    return 'Audience guesses: ' + guesses.slice(0, 6).map((guess) => guess.value + (guess.correct ? ' ✓' : '')).join(', ');
   }
   return '';
 }

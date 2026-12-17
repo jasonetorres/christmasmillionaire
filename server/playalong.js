@@ -1,8 +1,14 @@
 import { HttpError } from './http.js';
 import { query } from './db.js';
 
-const GAMES = ['idle', 'price', 'feud', 'wheel', 'deal', 'password', 'millionaire'];
-const ACTIONS = { price: 'bid', feud: 'guess', wheel: 'letter', deal: 'call', password: 'guess' };
+const GAMES = ['idle', 'price', 'feud', 'wheel', 'deal', 'sleigh', 'millionaire'];
+const ACTIONS = { price: 'bid', feud: 'guess', wheel: 'letter', deal: 'call' };
+const SLEIGH_ACTIONS = { write: 'idea', vote: 'vote' };
+// The live table only allows the game ids it was created with. Sleigh What?
+// replaced North Pole Password, so it is stored under that id.
+const storedId = (gameId) => (gameId === 'sleigh' ? 'password' : gameId);
+const publicId = (gameId) => (gameId === 'password' ? 'sleigh' : gameId);
+const IDEA_SPLIT = '\u001f';
 
 function clip(value, max) {
   return String(value || '').trim().slice(0, max);
@@ -12,10 +18,6 @@ function clampInt(value, min, max, fallback = min) {
   const n = Number(value);
   if (!Number.isInteger(n)) return fallback;
   return Math.min(max, Math.max(min, n));
-}
-
-function lettersOnly(value) {
-  return String(value || '').toUpperCase().replace(/[^A-Z]/g, '');
 }
 
 function cleanBoard(gameId, board) {
@@ -53,36 +55,46 @@ function cleanBoard(gameId, board) {
       prize: phase === 'done' && Number.isInteger(prize) ? prize : null,
     };
   }
-  if (gameId === 'password') {
-    const clues = Array.isArray(src.clues)
-      ? src.clues.map((clue) => clip(clue, 32)).filter(Boolean).slice(-8)
-      : [];
-    return { clues, settled: Boolean(src.settled) };
+  if (gameId === 'sleigh') {
+    const phase = ['ready', 'write', 'vote', 'final', 'won'].includes(src.phase) ? src.phase : 'ready';
+    const ballot = (Array.isArray(src.ballot) ? src.ballot : []).slice(0, 6)
+      .map((idea) => ({ text: cleanLine(idea?.text, 80), name: cleanLine(idea?.name, 24) }));
+    const onBallot = (index) => Number.isInteger(index) && index >= 0 && index < ballot.length;
+    return {
+      prompt: clip(src.prompt, 180),
+      phase,
+      ballot,
+      votes: (Array.isArray(src.votes) ? src.votes : []).slice(0, 6).map((count) => clampInt(count, 0, 1000000)),
+      finalists: (Array.isArray(src.finalists) ? src.finalists : []).filter(onBallot).slice(0, 2),
+      winner: onBallot(src.winner) ? src.winner : null,
+    };
   }
   return {};
 }
 
-function cleanSecret(gameId, secret) {
-  if (gameId !== 'password') return null;
-  const word = clip(secret, 32);
-  return /^[a-z]+$/i.test(word) ? word : null;
+/** One plain line: no control or direction characters, and no stacked accents. */
+function cleanLine(value, max) {
+  return clip(String(value || '')
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) => (char === '\u200d' ? char : ' '))
+    .replace(/\p{M}{3,}/gu, '')
+    .replace(/\s+/g, ' '), max);
 }
 
 async function getRow() {
   const rows = await query(
-    `SELECT game_id, round, epoch, board, secret, sent_at
+    `SELECT game_id, round, epoch, board, sent_at
      FROM show_playalong WHERE id = 1`,
   );
-  if (rows[0]) return rows[0];
+  if (rows[0]) return { ...rows[0], game_id: publicId(rows[0].game_id) };
   await query(
     `INSERT INTO show_playalong (id, game_id) VALUES (1, 'idle')
      ON CONFLICT (id) DO NOTHING`,
   );
   const again = await query(
-    `SELECT game_id, round, epoch, board, secret, sent_at
+    `SELECT game_id, round, epoch, board, sent_at
      FROM show_playalong WHERE id = 1`,
   );
-  return again[0];
+  return again[0] && { ...again[0], game_id: publicId(again[0].game_id) };
 }
 
 function bucketFor(row) {
@@ -95,6 +107,7 @@ function bucketFor(row) {
 }
 
 function actionFor(row) {
+  if (row.game_id === 'sleigh') return SLEIGH_ACTIONS[row.board?.phase] || null;
   return ACTIONS[row.game_id] || null;
 }
 
@@ -106,7 +119,7 @@ async function counts(row, action) {
      WHERE game_id = $1 AND round = $2 AND bucket = $3 AND action = $4
      GROUP BY lower(value)
      ORDER BY count DESC, min(value) ASC`,
-    [row.game_id, row.round, bucketFor(row), action],
+    [storedId(row.game_id), row.round, bucketFor(row), action],
   );
 }
 
@@ -127,14 +140,37 @@ function publicTally(gameId, rows) {
   return { count };
 }
 
+async function sleighExtras(row, grouped) {
+  if (row.board?.phase === 'vote') {
+    const votes = (row.board.ballot || []).map(() => 0);
+    for (const { value, count } of grouped) {
+      for (const index of value.split(',')) if (Number(index) < votes.length) votes[Number(index)] += count;
+    }
+    return { votes };
+  }
+  if (row.board?.phase !== 'write') return {};
+  const rows = await query(
+    `SELECT value FROM playalong_entries
+     WHERE game_id = $1 AND round = $2 AND bucket = $3 AND action = 'idea'
+     ORDER BY created_at DESC
+     LIMIT 120`,
+    [storedId(row.game_id), row.round, bucketFor(row)],
+  );
+  return { ideas: rows.map(({ value }) => {
+    const [text, name = ''] = value.split(IDEA_SPLIT);
+    return { text, name };
+  }) };
+}
+
 async function hostExtras(row, grouped) {
+  if (row.game_id === 'sleigh') return sleighExtras(row, grouped);
   const action = actionFor(row);
   if (!action) return {};
   if (row.game_id === 'price') {
     const bids = await query(
       `SELECT value FROM playalong_entries
        WHERE game_id = $1 AND round = $2 AND bucket = $3 AND action = 'bid'`,
-      [row.game_id, row.round, bucketFor(row)],
+      [storedId(row.game_id), row.round, bucketFor(row)],
     );
     const amounts = bids.map((bid) => Number(bid.value)).filter((amount) => Number.isInteger(amount)).sort((a, b) => a - b);
     if (!amounts.length) return { median: null };
@@ -144,22 +180,6 @@ async function hostExtras(row, grouped) {
   }
   if (row.game_id === 'feud') {
     return { guesses: grouped.slice(0, 8).map((guess) => ({ value: guess.value, count: guess.count })) };
-  }
-  if (row.game_id === 'password') {
-    const recent = await query(
-      `SELECT value FROM playalong_entries
-       WHERE game_id = $1 AND round = $2 AND bucket = $3 AND action = 'guess'
-       ORDER BY created_at DESC
-       LIMIT 12`,
-      [row.game_id, row.round, bucketFor(row)],
-    );
-    const secret = lettersOnly(row.secret);
-    return {
-      guesses: recent.map((guess) => ({
-        value: guess.value,
-        correct: Boolean(secret) && lettersOnly(guess.value) === secret,
-      })),
-    };
   }
   return {};
 }
@@ -171,14 +191,10 @@ async function mineFor(row, actorKey) {
     `SELECT value FROM playalong_entries
      WHERE game_id = $1 AND round = $2 AND bucket = $3 AND actor_key = $4 AND action = $5
      LIMIT 1`,
-    [row.game_id, row.round, bucketFor(row), actorKey, action],
+    [storedId(row.game_id), row.round, bucketFor(row), actorKey, action],
   );
   if (!rows[0]) return null;
-  const mine = { value: rows[0].value };
-  if (row.game_id === 'password' && row.secret) {
-    mine.correct = lettersOnly(rows[0].value) === lettersOnly(row.secret);
-  }
-  return mine;
+  return { value: rows[0].value.split(IDEA_SPLIT)[0] };
 }
 
 function assertActor(actorKey) {
@@ -217,7 +233,7 @@ export async function hostUpdate(body) {
       `UPDATE show_playalong
        SET game_id = $1, sent_at = $2, updated_at = now()
        WHERE id = 1 AND sent_at <= $2`,
-      [gameId, sentAt],
+      [storedId(gameId), sentAt],
     );
     return getPlayalong();
   }
@@ -225,23 +241,22 @@ export async function hostUpdate(body) {
   const round = clampInt(body.round, 0, 10000);
   const epoch = clampInt(body.epoch, 0, Number.MAX_SAFE_INTEGER);
   const board = cleanBoard(gameId, body.board);
-  const secret = cleanSecret(gameId, body.secret);
   await query(
     `UPDATE show_playalong
-     SET game_id = $1, round = $2, epoch = $3, board = $4::jsonb, secret = $5,
-         sent_at = $6, updated_at = now()
-     WHERE id = 1 AND sent_at <= $6`,
-    [gameId, round, epoch, JSON.stringify(board), secret, sentAt],
+     SET game_id = $1, round = $2, epoch = $3, board = $4::jsonb, secret = NULL,
+         sent_at = $5, updated_at = now()
+     WHERE id = 1 AND sent_at <= $5`,
+    [storedId(gameId), round, epoch, JSON.stringify(board), sentAt],
   );
   await query(
     `DELETE FROM playalong_entries
      WHERE game_id = $1 AND split_part(bucket, ':', 1) <> $2`,
-    [gameId, String(epoch)],
+    [storedId(gameId), String(epoch)],
   );
   return getPlayalong();
 }
 
-function cleanPlay(row, action, value) {
+function cleanPlay(row, action, value, name) {
   const expected = actionFor(row);
   if (!expected) throw new HttpError(409, 'This segment is not taking audience play');
   if (action !== expected) throw new HttpError(400, 'That action does not match this game');
@@ -270,21 +285,29 @@ function cleanPlay(row, action, value) {
     if (value !== 'deal' && value !== 'no') throw new HttpError(400, 'Choose deal or no deal');
     return value;
   }
-  const guess = clip(value, 32);
-  if (!/^[a-z]{2,32}$/i.test(guess)) throw new HttpError(400, 'Guess one word, letters only');
-  return guess;
+  if (action === 'idea') {
+    const text = cleanLine(value, 80);
+    if (text.length < 2) throw new HttpError(400, 'Write something first');
+    return text + IDEA_SPLIT + cleanLine(name, 24);
+  }
+  const picks = String(value).split(',');
+  const size = (board.ballot || []).length;
+  if (picks.length !== 2 || picks[0] === picks[1] || !picks.every((pick) => /^[0-5]$/.test(pick) && Number(pick) < size)) {
+    throw new HttpError(400, 'Pick two');
+  }
+  return picks.sort().join(',');
 }
 
 export async function audienceAction(body) {
   assertActor(body.actorKey);
   const row = await getRow();
-  const value = cleanPlay(row, body.action, body.value);
+  const value = cleanPlay(row, body.action, body.value, body.name);
   const action = actionFor(row);
   const bucket = bucketFor(row);
   const existing = await query(
     `SELECT created_at FROM playalong_entries
      WHERE game_id = $1 AND round = $2 AND bucket = $3 AND actor_key = $4 AND action = $5`,
-    [row.game_id, row.round, bucket, body.actorKey, action],
+    [storedId(row.game_id), row.round, bucket, body.actorKey, action],
   );
   if (existing[0] && Date.now() - new Date(existing[0].created_at).getTime() < 800) {
     throw new HttpError(429, 'Give it a second before changing that');
@@ -294,7 +317,7 @@ export async function audienceAction(body) {
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (game_id, round, bucket, actor_key, action)
      DO UPDATE SET value = EXCLUDED.value, created_at = now()`,
-    [row.game_id, row.round, bucket, body.actorKey, action, value],
+    [storedId(row.game_id), row.round, bucket, body.actorKey, action, value],
   );
   return getPlayalong({ actorKey: body.actorKey });
 }
