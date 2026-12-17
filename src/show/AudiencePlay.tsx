@@ -8,7 +8,7 @@ const COPY = {
   feud: { kicker: 'HOLIDAY FAMILY FEUD', title: 'Name something', intro: 'Send one answer for the survey. The host still runs the board.' },
   wheel: { kicker: 'WHEEL OF WINTER', title: 'Call a letter', intro: 'Pick the letter you want this team to call.' },
   deal: { kicker: 'DEAL OR NO SLEIGH', title: 'Banker is calling', intro: 'Vote with the studio. The player still makes the call.' },
-  sleigh: { kicker: 'SLEIGH WHAT?', title: 'Make the guest laugh', intro: 'You write it. Everyone votes. The guest picks the winner.' },
+  sleigh: { kicker: 'SLEIGH WHAT?', title: 'Make the guest laugh', intro: 'You write it. Everyone votes Sleigh or Nay. The guest picks the winner.' },
 } as const;
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -262,10 +262,10 @@ function SleighPlay({ board, tally, mine, busy, onSend }: {
       <p className="stream-play-meta">Answer {current + 1} of {ballot.length}</p>
       <p className="stream-hot-card" key={current}>{showing.text}</p>
       <div className="stream-hot-buttons">
-        <button type="button" className={'is-not' + (mine === 'not' ? ' is-selected' : '')} aria-pressed={mine === 'not'} disabled={busy} onClick={() => onSend('vote', current + ':not')}><b aria-hidden="true">✕</b>Not</button>
-        <button type="button" className={'is-hot' + (mine === 'hot' ? ' is-selected' : '')} aria-pressed={mine === 'hot'} disabled={busy} onClick={() => onSend('vote', current + ':hot')}><b aria-hidden="true">✓</b>Hot</button>
+        <button type="button" className={'is-hot' + (mine === 'hot' ? ' is-selected' : '')} aria-pressed={mine === 'hot'} disabled={busy} onClick={() => onSend('vote', current + ':hot')}><b aria-hidden="true">✓</b>Sleigh</button>
+        <button type="button" className={'is-not' + (mine === 'not' ? ' is-selected' : '')} aria-pressed={mine === 'not'} disabled={busy} onClick={() => onSend('vote', current + ':not')}><b aria-hidden="true">✕</b>Nay</button>
       </div>
-      {mine && <p className="stream-play-result" role="status">{tally.count ? Math.round((tally.hot || 0) / tally.count * 100) : 0}% say hot. Next one’s coming up.</p>}
+      {mine && <p className="stream-play-result" role="status">{tally.count ? Math.round((tally.hot || 0) / tally.count * 100) : 0}% say Sleigh. Next one’s coming up.</p>}
     </>}
     {board.phase === 'final' && <>
       <p className="stream-play-result">The guest is choosing. Sway them with a reaction!</p>

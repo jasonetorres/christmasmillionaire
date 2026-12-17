@@ -58,11 +58,11 @@ export function SleighDisplay({ round, epoch, sleigh }: { round: number; epoch: 
     </>}
     {phase === 'vote' && <>
       <div className="sleigh-card" key={current}><b>{current + 1} of {ballot.length}</b><p>{ballot[current]?.text}</p></div>
-      <div className="sleigh-meter" aria-label={percent(hot, count) + '% hot'}><span>✓ Hot</span><div className={count ? '' : 'is-empty'}><i style={{ width: percent(hot, count) + '%' }} /></div><span>✕ Not</span></div>
-      <p className="sleigh-call">{count ? percent(hot, count) + '% hot · ' + count + (count === 1 ? ' vote' : ' votes') : 'Hot or not? Vote on your phone'} · {clock}</p>
+      <div className="sleigh-meter" aria-label={percent(hot, count) + '% Sleigh'}><span>✓ Sleigh</span><div className={count ? '' : 'is-empty'}><i style={{ width: percent(hot, count) + '%' }} /></div><span>✕ Nay</span></div>
+      <p className="sleigh-call">{count ? percent(hot, count) + '% Sleigh · ' + count + (count === 1 ? ' vote' : ' votes') : 'Sleigh or Nay? Vote on your phone'} · {clock}</p>
     </>}
     {phase === 'final' && <>
-      <div className="sleigh-finalists">{finalists.map((index, i) => <div key={index}><b>{i ? 'B' : 'A'}</b><p>{ballot[index]?.text}</p><span>{heat[index] || 0}% hot</span></div>)}</div>
+      <div className="sleigh-finalists">{finalists.map((index, i) => <div key={index}><b>{i ? 'B' : 'A'}</b><p>{ballot[index]?.text}</p><span>{heat[index] || 0}% Sleigh</span></div>)}</div>
       <p className="sleigh-call">The guest picks the winner</p>
     </>}
     {won && <div className="sleigh-winner"><Confetti /><span>The guest’s pick</span><p>{won.text}</p><strong>{won.name || 'Somebody in chat'}</strong></div>}
@@ -150,7 +150,7 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     {phase === 'write' && <>
       <p className="np-label">{count} in{clock} · {ballot.length} on the ballot</p>
       <div className="np-actions">
-        <button type="button" className="np-button" disabled={ballot.length < MIN_BALLOT} onClick={() => { setNote(''); setRatings([]); onChange({ phase: 'vote', current: 0, endsAt: Date.now() + VOTE_MS }); }}>{ballot.length < MIN_BALLOT ? 'Tap ' + (MIN_BALLOT - ballot.length) + ' more below' : 'Start hot or not'}</button>
+        <button type="button" className="np-button" disabled={ballot.length < MIN_BALLOT} onClick={() => { setNote(''); setRatings([]); onChange({ phase: 'vote', current: 0, endsAt: Date.now() + VOTE_MS }); }}>{ballot.length < MIN_BALLOT ? 'Tap ' + (MIN_BALLOT - ballot.length) + ' more below' : 'Start Sleigh or Nay'}</button>
       </div>
       <p>Only you can see these. Tap 3 to 8. They go up one at a time, in this order.</p>
       <div className="sleigh-ideas">
@@ -174,13 +174,13 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
         : <button type="button" className="np-button" onClick={() => void finishVote()}>Send the top two to the guest</button>}
       <ol className="sleigh-tally">{ballot.slice(0, current + 1).map((idea, index) => {
         const { hot, not } = ratings[index] ?? { hot: 0, not: 0 };
-        return <li key={index}><span>{idea.text}</span><strong>{percent(hot, hot + not)}% of {hot + not}</strong></li>;
+        return <li key={index}><span>{idea.text}</span><strong>{percent(hot, hot + not)}% Sleigh · {hot + not}</strong></li>;
       })}</ol>
     </>}
 
     {phase === 'final' && <>
       <p>Ask the guest, then tap their pick.</p>
-      <div className="np-actions">{finalists.map((index, i) => <button type="button" className="np-button" key={index} onClick={() => onChange({ phase: 'won', winner: index })}>{i ? 'B' : 'A'} · {ballot[index]?.text} ({heat[index] || 0}% hot)</button>)}</div>
+      <div className="np-actions">{finalists.map((index, i) => <button type="button" className="np-button" key={index} onClick={() => onChange({ phase: 'won', winner: index })}>{i ? 'B' : 'A'} · {ballot[index]?.text} ({heat[index] || 0}% Sleigh)</button>)}</div>
     </>}
 
     {phase === 'won' && winner !== null && <>

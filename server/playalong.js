@@ -301,7 +301,7 @@ function cleanPlay(row, action, value, name) {
   }
   // The phone names the answer it was showing, so a late tap cannot land on the next one.
   const [idea, rating] = String(value).split(':');
-  if (!['hot', 'not'].includes(rating)) throw new HttpError(400, 'Choose hot or not');
+  if (!['hot', 'not'].includes(rating)) throw new HttpError(400, 'Choose Sleigh or Nay');
   if (Number(idea) !== board.current) throw new HttpError(409, 'That one’s done. Here comes the next.');
   return rating;
 }

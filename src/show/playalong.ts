@@ -3,7 +3,7 @@ import { prices, puzzles, sleighPrompts, surveys } from './catalog';
 
 export type ShowId = 'idle' | 'price' | 'feud' | 'wheel' | 'deal' | 'sleigh' | 'millionaire';
 
-/** ready: prompt only. write: ideas come in. vote: one answer at a time, hot or not. final: the guest decides. */
+/** ready: prompt only. write: ideas come in. vote: one answer at a time, Sleigh (hot) or Nay (not). final: the guest decides. */
 export type SleighPhase = 'ready' | 'write' | 'vote' | 'final' | 'won';
 export type SleighIdea = { text: string; name: string };
 export type SleighBoard = {
@@ -11,7 +11,7 @@ export type SleighBoard = {
   ballot: SleighIdea[];
   /** The answer on screen during the vote. */
   current: number;
-  /** Percent hot for each answer, set when the vote ends. */
+  /** Percent Sleigh for each answer, set when the vote ends. */
   heat: number[];
   finalists: number[];
   winner: number | null;
