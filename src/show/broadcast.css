@@ -600,6 +600,38 @@
   color: #254f55;
 }
 
+.broadcast--feud .broadcast-board:has(.feud-strike-row) {
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 18px 12px;
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) h2 {
+  font-size: clamp(20px, min(3vw, 4.4svh), 36px);
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) .np-survey {
+  gap: 5px;
+}
+.broadcast--feud .broadcast-board:has(.feud-strike-row) .np-survey li {
+  min-height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.feud-strike-row {
+  order: -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  height: 96px;
+  margin: 0;
+  pointer-events: none;
+}
+.feud-strike-row .feud-strike-mark {
+  font-size: 92px;
+  -webkit-text-stroke-width: 6px;
+  text-shadow: 5px 5px 0 #9d1020;
+}
 .broadcast-board > .feud-strike-flash {
   position: absolute;
   z-index: 5;
@@ -609,24 +641,32 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: radial-gradient(circle, #fffbedc7 0%, #fffbed66 42%, transparent 72%);
-  animation: feud-strike-pop 1.5s ease both;
+  background: radial-gradient(circle, #fffbedd0 0%, #fffbed80 46%, transparent 74%);
+  animation: feud-strike-pop 2.5s ease both;
 }
+.feud-strike-burst {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+.feud-strike-burst .feud-strike-mark {
+  font-size: clamp(150px, 24vw, 280px);
+  animation: feud-strike-stamp 2.5s ease both;
+}
+.feud-strike-flash[data-count="2"] .feud-strike-mark { font-size: clamp(130px, 18vw, 210px); }
+.feud-strike-flash[data-count="3"] .feud-strike-mark { font-size: clamp(108px, 14vw, 170px); }
 .feud-strike-mark {
   color: #e10600;
   font-family: 'JetBrains Mono', monospace;
   font-weight: 800;
-  font-size: clamp(150px, 26vw, 300px);
-  letter-spacing: -0.08em;
   line-height: 0.8;
-  -webkit-text-stroke: 12px #fffbed;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 10px #fffbed;
   paint-order: stroke fill;
-  text-shadow: 10px 10px 0 #9d1020;
+  text-shadow: 8px 8px 0 #9d1020;
   transform: rotate(-8deg);
-  animation: feud-strike-stamp 1.5s ease both;
 }
-.feud-strike-mark[data-count="2"] { font-size: clamp(120px, 18vw, 220px); }
-.feud-strike-mark[data-count="3"] { font-size: clamp(96px, 14vw, 170px); letter-spacing: -0.12em; }
 .feud-enable-sound {
   position: fixed;
   z-index: 6;
