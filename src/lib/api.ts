@@ -32,6 +32,7 @@ export function getHostCode() {
 
 export function setHostCode(code: string) {
   sessionStorage.setItem(HOST_CODE_KEY, code);
+  window.dispatchEvent(new Event('north-pole-host-code'));
 }
 
 export function clearHostCode() {
@@ -48,8 +49,8 @@ async function readJson(response: Response) {
   return body;
 }
 
-export async function fetchState(): Promise<GameSnapshot> {
-  return readJson(await fetch('/api/state'));
+export async function fetchState(shared = false): Promise<GameSnapshot> {
+  return readJson(await fetch(shared ? '/api/state?shared=1' : '/api/state'));
 }
 
 export async function hostAction(action: string, payload: Record<string, unknown> = {}): Promise<GameSnapshot> {
@@ -83,18 +84,18 @@ export async function hangUpPhone() {
   await fetch('/api/phone/hangup', { method: 'POST' });
 }
 
-export function useGameState() {
+export function useGameState(shared = false) {
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      setSnapshot(await fetchState());
+      setSnapshot(await fetchState(shared));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the game');
     }
-  }, []);
+  }, [shared]);
 
   useEffect(() => {
     reload();

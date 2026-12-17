@@ -1,0 +1,54 @@
+.broadcast--sleigh .broadcast-board { padding: 20px 26px; align-content: stretch; justify-items: stretch; }
+.sleigh { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 0; height: 100%; }
+.sleigh h2 { margin: 0; color: #412869; font-size: 40px; }
+.sleigh--vote h2, .sleigh--final h2, .sleigh--won h2 { font-size: 26px; }
+.sleigh-call { margin: 0; padding: 10px 22px; border-radius: 999px; background: #412869; color: #fff; font-size: 18px; font-weight: 800; }
+.sleigh-counters { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; max-width: 520px; }
+.sleigh-counters div { display: grid; gap: 4px; padding: 18px; border: 2px solid #dac9ed; border-radius: 22px; background: #f4ecff; color: #412869; }
+.sleigh-counters strong { font-size: 54px; line-height: 1; }
+.sleigh-counters span { font-size: 14px; font-weight: 700; }
+.sleigh-card { display: grid; align-content: center; justify-items: center; gap: 16px; width: 100%; min-height: 230px; box-sizing: border-box; padding: 24px 30px; border: 4px solid #7655a4; border-radius: 26px; background: #f9f4ff; color: #412869; animation: sleigh-in .35s ease-out both; }
+.sleigh-card b { font-size: 16px; }
+.sleigh-card p { margin: 0; font-size: 38px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.sleigh-meter { display: flex; align-items: center; gap: 14px; width: 100%; color: #412869; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.sleigh-meter div { flex: 1; height: 26px; overflow: hidden; border-radius: 999px; background: #b53336; }
+.sleigh-meter div.is-empty { background: #dac9ed; }
+.sleigh-meter i { display: block; height: 100%; background: #1f8a45; transition: width .5s ease; }
+@keyframes sleigh-in { from { opacity: 0; transform: translateX(60px) rotate(2deg); } }
+.sleigh-finalists { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; flex: 1; min-height: 0; max-height: 320px; }
+.sleigh-finalists > div { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 10px; padding: 18px; border: 4px solid #7655a4; border-radius: 24px; background: #f9f4ff; color: #412869; }
+.sleigh-finalists b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #412869; color: #fff; font-size: 24px; }
+.sleigh-finalists p { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.sleigh-finalists span { font-size: 14px; font-weight: 700; }
+.sleigh-winner { position: relative; display: grid; place-content: center; justify-items: center; gap: 16px; width: 100%; flex: 1; max-height: 380px; box-sizing: border-box; padding: 22px; overflow: hidden; border: 4px solid #e8b923; border-radius: 24px; background: #fff; }
+.sleigh-winner > span { color: #bd373b; font-size: 22px; font-weight: 800; }
+.sleigh-winner p { margin: 0; color: #412869; font-size: 36px; font-weight: 800; line-height: 1.15; }
+.sleigh-winner strong { color: #7a4e06; font-size: 24px; }
+
+.sleigh-host { display: grid; gap: 14px; justify-items: start; width: 100%; text-align: left; }
+.sleigh-host h2, .sleigh-host p { margin: 0; }
+.sleigh-dealt { display: grid; gap: 7px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sleigh-dealt li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 8px 9px 14px; border: 2px solid #7655a4; border-radius: 12px; background: #f0e6ff; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.sleigh-dealt span { min-width: 0; overflow-wrap: anywhere; }
+.sleigh-dealt small { display: block; color: #52616e; font-size: 12px; }
+.sleigh-dealt .np-button { flex: none; min-height: 40px; padding: 6px 14px; font-size: 14px; }
+.sleigh-all { width: 100%; }
+.sleigh-all summary { min-height: 44px; align-content: center; font-weight: 700; cursor: pointer; }
+.sleigh-ideas { display: grid; grid-auto-rows: max-content; gap: 7px; width: 100%; max-height: 320px; overflow-y: auto; }
+.sleigh-ideas button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px; border: 2px solid #c6dbcc; border-radius: 12px; background: #fff; color: #254f55; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.sleigh-ideas button[aria-pressed="true"] { border-color: #7655a4; background: #f0e6ff; }
+.sleigh-ideas button:disabled { opacity: .55; cursor: default; }
+.sleigh-ideas span { min-width: 0; overflow-wrap: anywhere; }
+.sleigh-ideas small { display: block; color: #52766e; font-size: 12px; }
+.sleigh-tally { display: grid; gap: 7px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sleigh-tally li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; border-radius: 10px; background: #f0e6ff; font-weight: 700; overflow-wrap: anywhere; }
+.stream-play-form button.is-main { border-color: #412869; background: #412869; box-shadow: 0 4px 0 #2a1747; color: #fff; }
+.stream-hot-card { display: grid; align-content: center; min-height: 120px; margin: 0; padding: 18px; border: 3px solid #7655a4; border-radius: 20px; background: #f9f4ff; color: #412869; font-size: 22px; font-weight: 800; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.stream-hot-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stream-hot-buttons button { display: grid; justify-items: center; gap: 2px; min-height: 96px; padding: 10px; border: 3px solid transparent; border-radius: 20px; color: #fff; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
+.stream-hot-buttons b { font-size: 38px; line-height: 1; }
+.stream-hot-buttons .is-not { background: #b53336; }
+.stream-hot-buttons .is-hot { background: #1c7a3d; }
+.stream-hot-buttons button.is-selected { border-color: #173f45; box-shadow: 0 0 0 3px #fbd475; }
+.stream-hot-buttons button:disabled { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .sleigh-card { animation: none; } .sleigh-meter i { transition: none; } }

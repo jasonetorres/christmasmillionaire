@@ -25,7 +25,7 @@
 .broadcast--feud { --stage-glow: #588fc1; --stage-deep: #162b54; --stage-accent: #8fd3f0; }
 .broadcast--wheel { --stage-glow: #487bab; --stage-deep: #232549; --stage-accent: #fbd475; }
 .broadcast--deal { --stage-glow: #a75a60; --stage-deep: #492536; --stage-accent: #ffc2b3; }
-.broadcast--password { --stage-glow: #7966af; --stage-deep: #302247; --stage-accent: #e0c9ff; }
+.broadcast--sleigh { --stage-glow: #7966af; --stage-deep: #302247; --stage-accent: #e0c9ff; }
 .broadcast--millionaire { --stage-glow: #806a5b; --stage-deep: #30263b; --stage-accent: #fbd475; }
 
 .broadcast-snow {
@@ -168,9 +168,6 @@
 .broadcast-gift.is-held:not(.is-open) { background: #fbd475; }
 .broadcast--deal .np-values { justify-content: center; font-size: clamp(12px, 1.35vw, 25px); }
 
-.broadcast--password .np-actions { justify-content: center; }
-.broadcast--password h2 { color: #412869; }
-.broadcast--password .np-tile { background: #e8daf9; font-size: clamp(15px, 2.4vw, 44px); font-weight: 800; overflow-wrap: anywhere; }
 .broadcast-standby { min-height: 65svh; }
 .broadcast-star { font-size: clamp(50px, 12svh, 180px); color: #ac732a; line-height: 1; text-shadow: 0 0 60px #f2be59; }
 .broadcast-standby p { font-size: clamp(14px, 1.7vw, 30px); }
@@ -609,34 +606,6 @@
 .broadcast--deal .broadcast-gift.is-held:not(.is-open) {
   background-image: linear-gradient(90deg, transparent 44%, #fffbed 44% 56%, transparent 56%), linear-gradient(0deg, transparent 43%, #fffbed 43% 55%, transparent 55%), linear-gradient(145deg, #e9bd4f, #bd8428);
   color: #254f55;
-}
-
-/* North Pole Password */
-.broadcast--password .broadcast-board { align-content: center; }
-.broadcast--password .broadcast-board h2 {
-  margin: 0;
-  padding: .35em .8em;
-  border: 1px solid #dac9ed;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #f7f1ff, #e8daf9);
-  box-shadow: 0 5px 0 #cdb8e2;
-  color: #412869;
-}
-.broadcast--password .np-actions[aria-label="Clues"] {
-  justify-content: center;
-  max-width: 1100px;
-  gap: clamp(12px, 1.6vw, 24px);
-}
-.broadcast--password .np-actions[aria-label="Clues"] .np-tile {
-  min-width: clamp(140px, 17vw, 250px);
-  justify-items: center;
-  border: 1px solid #dac9ed;
-  border-radius: 18px;
-  background: radial-gradient(ellipse at top right, #fff 0, transparent 62%), linear-gradient(145deg, #f7f1ff, #e8daf9);
-  box-shadow: 0 6px 0 #cdb8e2, 0 12px 20px #41286918;
-  color: #412869;
-  font-size: clamp(17px, 1.7vw, 29px);
-  font-weight: 800;
 }
 
 @media (max-width: 900px) {
