@@ -232,7 +232,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     const giftBoard = <div className="np-tiles np-gifts">{board.gifts.map((amount, i) => {
       const openGift = board.revealed.includes(i) || board.settled;
       const label = openGift ? money(amount) : board.held === i ? 'Your gift' : '🎁 ' + (i + 1);
-      if (display) return <div className={'broadcast-gift' + (openGift ? ' is-open' : '') + (board.held === i ? ' is-held' : '')} key={i}>{openGift ? money(amount) : board.held === i ? 'Your gift' : String(i + 1).padStart(2, '0')}</div>;
+      if (display) return <div className={'broadcast-gift' + (openGift ? ' is-open' : '') + (board.held === i ? ' is-held' : '')} key={i}>{openGift ? money(amount) : board.held === i ? 'Your gift' : <span className="broadcast-gift-number">{String(i + 1).padStart(2, '0')}</span>}</div>;
       return <button className={'np-button np-secondary' + (board.held === i ? ' np-held' : '')} key={i} disabled={openGift || board.offer !== null || board.held === i} onClick={() => open(i)}>{label}</button>;
     })}</div>;
     const valueRow = <div className="np-actions np-values" aria-label="Gift values">{prizes.map(value => <span key={value} className={opened.includes(value) ? 'np-crossed' : ''}>{money(value)}</span>)}</div>;
