@@ -21,6 +21,7 @@
 }
 .giveaway-winner p { margin: 0; color: #bd373b; font-size: 30px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .giveaway-winner strong { color: #254f55; font-size: clamp(40px, 6vw, 76px); font-weight: 800; line-height: 1.05; letter-spacing: -.05em; overflow-wrap: anywhere; }
+.giveaway-winner b { color: #7a4e06; font-size: 20px; font-weight: 800; }
 .giveaway-winner small { color: #3c6b60; font-size: 16px; font-weight: 700; }
 .giveaway-confetti { position: absolute; inset: 0; pointer-events: none; }
 .giveaway-confetti i { position: absolute; top: -16px; width: 9px; height: 14px; border-radius: 2px; animation: giveaway-fall linear both; }
@@ -42,6 +43,7 @@
 .giveaway-entry button { min-height: 52px; border: 0; border-radius: 14px; background: #b53336; box-shadow: 0 4px 0 #782b35; color: #fff; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
 .giveaway-entry button:disabled { opacity: .65; }
 .giveaway-entry small { margin-top: 6px; color: #5d5232; font-size: 11px; line-height: 1.5; }
+.giveaway-present { margin: 6px 0 0; font-size: 13px; font-weight: 800; line-height: 1.45; }
 .giveaway-problem { margin: 0; color: #85252e; font-size: 13px; font-weight: 700; line-height: 1.45; }
 .giveaway-in { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.45; }
 .studio-button.studio-button-giveaway { border-color: #e2b84a; background: #fbd475; box-shadow: 0 3px 0 #e2b84a; }

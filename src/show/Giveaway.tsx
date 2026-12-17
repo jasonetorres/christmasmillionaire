@@ -35,7 +35,7 @@ function GiveawayDisplay() {
         : <><div className="broadcast-star" aria-hidden="true">🎁</div><h2>Giveaway coming up</h2><p>Stay tuned.</p></>}
     </section>
     <p className="broadcast-status" role="status">{!current ? 'Waiting for the next drawing.'
-      : current.accepting ? 'Scan the code to enter · ' + entries(current.count)
+      : current.accepting ? 'Scan to enter · Must be present to win · ' + entries(current.count)
         : entries(current.count) + ' · Entries are closed'}</p>
   </BroadcastFrame>;
 }
@@ -94,6 +94,7 @@ function DrawingBoard({ drawing }: { drawing: LiveDrawing }) {
       {landings.length > 0 && <Confetti />}
       <p>{winnersCount > 1 ? 'Winner ' + shown.length + ' of ' + winnersCount : 'Winner!'}</p>
       <strong>{winner}</strong>
+      <b>Reply in chat within 5 minutes to claim it</b>
       {shown.length > 1 && <small>Also won: {shown.slice(0, -1).join(' · ')}</small>}
     </div> : <div className={'giveaway-reel' + (reel ? ' is-spinning' : '')} style={{ height: ROW * 5 }}>
       <div className="giveaway-marker" aria-hidden="true" />
@@ -148,7 +149,7 @@ function GiveawayHost() {
       setNeedsCode(false);
       setNeedsHost(false);
       const row = rows.find(item => item.slug === slug);
-      if (action === 'draw' || action === 'redraw') setNotice('The stream display is spinning to ' + (row?.winners[row.winners.length - 1] || 'the winner') + '. Wait for it to land before you say the name.');
+      if (action === 'draw' || action === 'redraw') setNotice('The stream display is spinning to ' + (row?.winners[row.winners.length - 1] || 'the winner') + ' now. Wait for it to land before you say the name. If they don’t reply in chat within 5 minutes, hit Redraw.');
       if (action === 'show') setNotice('That drawing is on the stream display.');
       if (action === 'open') setNotice('Active. The sign-up is on viewers’ phones now.');
       if (action === 'close') setNotice('Sign-ups are closed. Draw when you’re ready.');
@@ -244,7 +245,7 @@ export function GiveawayEntryCard() {
     <p className="studio-kicker">{current.kind === 'practice' ? 'Practice giveaway' : 'Giveaway'}</p>
     <h2>{current.title}</h2>
     {isIn
-      ? <p className="giveaway-in" role="status">{current.accepting ? 'You’re in! Watch the stream for the draw.' : 'You’re in, and entries are closed. Watch the stream for the draw.'}</p>
+      ? <p className="giveaway-in" role="status">{current.accepting ? 'You’re in! Stay on the stream. You must be watching when we draw to win.' : 'You’re in, and entries are closed. Stay on the stream. You must be watching when we draw to win.'}</p>
       : feed.signup && <GiveawayForm key={current.slug} slug={current.slug} signup={feed.signup} onEntered={entryId => remember(current.slug, entryId)} />}
   </section>;
 }
@@ -296,6 +297,7 @@ function GiveawayForm({ slug, signup, onEntered }: { slug: string; signup: NonNu
     <label className="giveaway-trap" aria-hidden="true">Company<input name="company_site" tabIndex={-1} autoComplete="off" /></label>
     <button type="submit" disabled={busy}>{busy ? 'Entering…' : 'Enter the giveaway'}</button>
     {problem && <p className="giveaway-problem" role="alert">{problem} {offerPage && <a href={signup.pageUrl} target="_blank" rel="noreferrer">Open the entry page</a>}</p>}
+    <p className="giveaway-present">Must be present to win. If we draw your name, you have 5 minutes to reply in the stream chat.</p>
     <small>By entering you agree to the <a href={signup.rulesUrl} target="_blank" rel="noreferrer">official rules</a>. No purchase necessary. One entry per person, and one win per person across the stream.</small>
   </form>;
 }
