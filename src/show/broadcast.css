@@ -745,3 +745,64 @@
   height: 100%;
   min-height: 0;
 }
+
+/* Wheel of Winter in the tall narrow StreamYard frame: wheel fully inside the card, labels upright. */
+.broadcast--wheel .broadcast-wheel-stage {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.broadcast--wheel .np-wheel-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 260px);
+  max-width: 100%;
+  padding: 22px 8px 4px;
+  filter: none;
+}
+.broadcast--wheel .np-wheel {
+  --wheel-size: min(228px, 100%);
+  width: var(--wheel-size);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.broadcast--wheel .np-wheel-wrap > .broadcast-wheel-pointer {
+  top: 0;
+}
+.broadcast--wheel .broadcast-wheel-label {
+  width: auto;
+  min-width: 0;
+  padding: 2px 5px;
+  border-radius: 7px;
+  background: #fffbedf2;
+  box-shadow: 0 1px 0 #c6dbcc;
+  color: #254f55;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.1;
+  text-shadow: none;
+  transform-origin: center;
+}
+.broadcast--wheel .broadcast-game-kicker {
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+}
+.broadcast--wheel .broadcast-wheel-puzzle {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.broadcast--wheel .np-puzzle > div {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.broadcast--wheel .np-letter {
+  width: clamp(22px, 4.2vw, 34px);
+}
