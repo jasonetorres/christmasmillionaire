@@ -710,7 +710,7 @@
 .broadcast--shared {
   box-sizing: border-box;
   height: 100svh;
-  padding: 14px 28px 196px 236px;
+  padding: 16px 332px 118px 248px;
 }
 .broadcast--embedded {
   box-sizing: border-box;
@@ -734,4 +734,15 @@
 .broadcast--price .np-tile {
   height: 100%;
   min-height: 0;
+}
+@media (min-width: 680px) {
+  .broadcast--embedded .broadcast-header,
+  .broadcast--shared .broadcast-header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .broadcast--embedded .broadcast-scores,
+  .broadcast--shared .broadcast-scores {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
