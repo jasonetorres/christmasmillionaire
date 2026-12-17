@@ -603,10 +603,10 @@
 /* StreamYard shared screen. The open window starts to the right of the camera
    column and ends above the comments panel and the bottom theme. */
 .stream-display {
-  --safe-left: 236px;
-  --safe-top: 14px;
-  --safe-right: 24px;
-  --safe-bottom: 196px;
+  --safe-left: 240px;
+  --safe-top: 12px;
+  --safe-right: 300px;
+  --safe-bottom: 72px;
 }
 .stream-display-game {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
