@@ -195,7 +195,7 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
             <a className="studio-text-link" href="https://app.tiltify.com/fundraiser/afdda1d4-18f7-4c19-8095-eb4552c3d8b7/branding/overlays" target="_blank" rel="noreferrer">Edit this overlay in Tiltify</a>
             <small>Use a 1920×1080 layout. Keep the Alert Box for donation pops; turn off Classic Overlay if you want to avoid duplicating the stream’s native goal bar. The overlay URL is saved in this browser’s control-room settings.</small>
           </div>
-          <label className="studio-toggle studio-goal-toggle"><input type="checkbox" checked={room.goalVisible} onChange={event => update({ goalVisible: event.target.checked })} /><span>Show fundraiser tracker on stream</span></label>
+          <small className="studio-muted">The broadcast does not draw a goal bar. Add totals in StreamYard or with a Tiltify overlay.</small>
         </section>
 
         <section className="studio-side-card">
@@ -214,7 +214,6 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
 
 function StreamDisplay({ room }: { room: RoomState }) {
   const active = lineup.find(item => item.id === room.gameId) ?? lineup[0];
-  const percent = Math.max(0, Math.min(100, room.goal ? room.raised / room.goal * 100 : 0));
   if (needsStageShell()) return <BroadcastStageShell />;
 
   return <main className={"stream-display stream-display-" + room.gameId}>
@@ -226,14 +225,6 @@ function StreamDisplay({ room }: { room: RoomState }) {
     </div>
 
     <StreamBroadcastEffects />
-
-    <div className="stream-bottom-dock">
-      {room.goalVisible && <section className="stream-display-goal" aria-label="Fundraising progress">
-        <div className="stream-goal-copy"><small>RAISING FOR FREECODECAMP</small><strong>{money(room.raised)} <span>of {money(room.goal)}</span></strong></div>
-        <div className="stream-goal-bar"><span style={{ width: percent + '%' }} /></div>
-        <div className="stream-goal-percent">{percent.toFixed(0)}%<small>GOAL</small></div>
-      </section>}
-    </div>
 
     {room.tiltifyOverlayUrl && <iframe className="stream-tiltify-overlay" src={room.tiltifyOverlayUrl} title="Live Tiltify overlay" />}
   </main>;

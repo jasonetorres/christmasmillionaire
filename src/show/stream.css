@@ -606,25 +606,15 @@
   --safe-left: 236px;
   --safe-top: 14px;
   --safe-right: 24px;
-  --safe-bottom: 148px;
-  --dock-height: 68px;
-  --dock-gap: 12px;
-  --comments-guard: 360px;
+  --safe-bottom: 196px;
 }
 .stream-display-game {
-  inset: var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--dock-height) + var(--dock-gap)) var(--safe-left);
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border-radius: 22px;
 }
-.stream-chat-rail { display: none; }
-.stream-bottom-dock {
-  left: var(--safe-left);
-  right: var(--comments-guard);
-  bottom: var(--safe-bottom);
-  height: var(--dock-height);
-  min-height: var(--dock-height);
-  max-height: var(--dock-height);
-  grid-template-columns: minmax(0, 1fr);
-}
+.stream-chat-rail,
+.stream-bottom-dock,
+.stream-display-goal { display: none; }
 .stream-enable-sound {
   top: 10px;
   right: 12px;
