@@ -8,8 +8,10 @@ const WRITE_MS = 60000;
 const VOTE_MS = 15000;
 const MIN_BALLOT = 3;
 const MAX_BALLOT = 8;
+const DEAL = 6;
 const promptFor = (round: number) => sleighPrompts[round % sleighPrompts.length];
 const percent = (hot: number, all: number) => (all ? Math.round(hot / all * 100) : 0);
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') || text;
 const sameIdea = (a: SleighIdea, b: SleighIdea) => a.text === b.text && a.name === b.name;
 
 function useSecondsLeft(endsAt: number | null) {
@@ -78,7 +80,8 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
 }) {
   const { phase, ballot, current, heat, finalists, winner, endsAt } = sleigh;
   const left = useSecondsLeft(endsAt);
-  const [ideas, setIdeas] = useState<SleighIdea[]>([]);
+  const [ideas, setIdeas] = useState<(SleighIdea & { skip: boolean })[]>([]);
+  const [passed, setPassed] = useState<string[]>([]);
   const [ratings, setRatings] = useState<{ hot: number; not: number }[]>([]);
   const [count, setCount] = useState(0);
   const [linked, setLinked] = useState(true);
@@ -106,7 +109,33 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     return () => { mounted = false; window.clearInterval(timer); };
   }, [collecting, epoch, phase]);
 
-  function toggle(idea: SleighIdea) {
+  /** Random answers that are clean, not a repeat, and not already swapped out. */
+  function draw(count: number, keep: SleighIdea[], skipped: string[]) {
+    const used = new Set([...keep.map(item => plain(item.text)), ...skipped]);
+    const picks: SleighIdea[] = [];
+    const pool = ideas.filter(idea => !idea.skip).map(idea => ({ idea, order: Math.random() })).sort((a, b) => a.order - b.order);
+    for (const { idea } of pool) {
+      if (picks.length >= count) break;
+      if (used.has(plain(idea.text))) continue;
+      used.add(plain(idea.text));
+      picks.push({ text: idea.text, name: idea.name });
+    }
+    return picks;
+  }
+
+  function deal() {
+    onChange({ ballot: [...ballot, ...draw(DEAL - ballot.length, ballot, passed)] });
+  }
+
+  function swap(idea: SleighIdea) {
+    const skipped = [...passed, plain(idea.text)];
+    setPassed(skipped);
+    const [next] = draw(1, ballot, skipped);
+    onChange({ ballot: ballot.flatMap(item => sameIdea(item, idea) ? (next ? [next] : []) : [item]) });
+  }
+
+  function toggle({ text, name }: SleighIdea) {
+    const idea = { text, name };
     const on = ballot.some(item => sameIdea(item, idea));
     if (!on && ballot.length >= MAX_BALLOT) return;
     onChange({ ballot: on ? ballot.filter(item => !sameIdea(item, idea)) : [...ballot, idea] });
@@ -150,15 +179,22 @@ export function SleighHost({ round, epoch, sleigh, onChange, onSkip }: {
     {phase === 'write' && <>
       <p className="np-label">{count} in{clock} · {ballot.length} on the ballot</p>
       <div className="np-actions">
-        <button type="button" className="np-button" disabled={ballot.length < MIN_BALLOT} onClick={() => { setNote(''); setRatings([]); onChange({ phase: 'vote', current: 0, endsAt: Date.now() + VOTE_MS }); }}>{ballot.length < MIN_BALLOT ? 'Tap ' + (MIN_BALLOT - ballot.length) + ' more below' : 'Start Sleigh or Nay'}</button>
+        {ballot.length < DEAL && <button type="button" className={'np-button' + (ballot.length >= MIN_BALLOT ? ' np-secondary' : '')} disabled={!draw(1, ballot, passed).length} onClick={deal}>{ballot.length ? 'Fill to ' + DEAL : 'Deal me ' + DEAL}</button>}
+        {ballot.length >= MIN_BALLOT && <button type="button" className="np-button" onClick={() => { setNote(''); setRatings([]); onChange({ phase: 'vote', current: 0, endsAt: Date.now() + VOTE_MS }); }}>Start Sleigh or Nay</button>}
       </div>
-      <p>Only you can see these. Tap 3 to 8. They go up one at a time, in this order.</p>
-      <div className="sleigh-ideas">
-        {ballot.filter(item => !ideas.some(idea => sameIdea(idea, item))).concat(ideas).map((idea, index) => {
-          const on = ballot.some(item => sameIdea(item, idea));
-          return <button key={index} type="button" aria-pressed={on} disabled={!on && ballot.length >= MAX_BALLOT} onClick={() => toggle(idea)}><b>{on ? '✓' : '+'}</b><span>{idea.text}{idea.name && <small>{idea.name}</small>}</span></button>;
-        })}
-      </div>
+      {ballot.length > 0 ? <>
+        <p>Only you can see these. Swap any you don’t want.</p>
+        <ol className="sleigh-dealt">{ballot.map(idea => <li key={idea.text + idea.name}><span>{idea.text}{idea.name && <small>{idea.name}</small>}</span><button type="button" className="np-button np-secondary" aria-label={'Swap ' + idea.text} onClick={() => swap(idea)}>Swap</button></li>)}</ol>
+      </> : <p>Wait for answers to come in, then deal. You’ll see them before anyone else does.</p>}
+      <details className="sleigh-all">
+        <summary>See all {ideas.length} answers</summary>
+        <div className="sleigh-ideas">
+          {ideas.map((idea, index) => {
+            const on = ballot.some(item => sameIdea(item, idea));
+            return <button key={index} type="button" aria-pressed={on} disabled={!on && ballot.length >= MAX_BALLOT} onClick={() => toggle(idea)}><b>{on ? '✓' : '+'}</b><span>{idea.text}<small>{[idea.name, idea.skip ? 'never dealt: link or bad word' : ''].filter(Boolean).join(' · ')}</small></span></button>;
+          })}
+        </div>
+      </details>
       <form className="np-actions" onSubmit={addIdea}>
         <label>Add one from chat <input value={text} maxLength={80} onChange={event => setText(event.target.value)} /></label>
         <label>Who said it <input value={name} maxLength={24} onChange={event => setName(event.target.value)} /></label>

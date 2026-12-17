@@ -9,6 +9,11 @@ const SLEIGH_ACTIONS = { write: 'idea', vote: 'vote' };
 const storedId = (gameId) => (gameId === 'sleigh' ? 'password' : gameId);
 const publicId = (gameId) => (gameId === 'password' ? 'sleigh' : gameId);
 const MAX_BALLOT = 8;
+// Skipped when the host deals at random. The host can still add one by hand.
+const SKIP_WORDS = [
+  'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'cunt', 'piss',
+  'nigger', 'nigga', 'faggot', 'retard', 'slut', 'whore',
+];
 const IDEA_SPLIT = '\u001f';
 
 function clip(value, max) {
@@ -144,6 +149,13 @@ function publicTally(gameId, rows) {
   return { count };
 }
 
+function shouldSkip(text) {
+  if (/https?:|www\.|\.(com|net|org|io|gg|ly)\b|\S@\S/i.test(text)) return true;
+  const plain = text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+    .replace(/[013457@$!]/g, (char) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' })[char]);
+  return SKIP_WORDS.some((word) => new RegExp(`\\b${word}`).test(plain));
+}
+
 async function sleighExtras(row) {
   if (row.board?.phase === 'vote') {
     const ratings = (row.board.ballot || []).map(() => ({ hot: 0, not: 0 }));
@@ -162,12 +174,12 @@ async function sleighExtras(row) {
     `SELECT value FROM playalong_entries
      WHERE game_id = $1 AND round = $2 AND bucket = $3 AND action = 'idea'
      ORDER BY created_at DESC
-     LIMIT 120`,
+     LIMIT 500`,
     [storedId(row.game_id), row.round, bucketFor(row)],
   );
   return { ideas: rows.map(({ value }) => {
     const [text, name = ''] = value.split(IDEA_SPLIT);
-    return { text, name };
+    return { text, name, skip: shouldSkip(text + ' ' + name) };
   }) };
 }
 

@@ -17,7 +17,7 @@ The site is a Vite + React app on Vercel. The browser never talks to the databas
 | `/games/feud` | Host board for Holiday Family Feud, 3:00–4:00 PM ET |
 | `/games/wheel` | Host board for Wheel of Winter, 4:00–5:00 PM ET |
 | `/games/deal` | Host board for Deal or No Sleigh, 5:00–6:00 PM ET |
-| `/games/sleigh` | Host board for Sleigh What?, 6:00–7:00 PM ET. Phones send answers, the host picks 3 to 8, each goes up alone for a Sleigh or Nay vote, and the guest picks the winner from the top two |
+| `/games/sleigh` | Host board for Sleigh What?, 6:00–7:00 PM ET. Phones send answers, the host deals six at random (or picks 3 to 8), each goes up alone for a Sleigh or Nay vote, and the guest picks the winner from the top two |
 | `/games/:id?display=1` | 1280×720 stream view for that game |
 | `/hostjt` | Christmas Millionaire host controls, 7:00–8:00 PM ET. Asks for the host code, then calls `/api/host` |
 | `/displayurl` | Christmas Millionaire 1280×720 stream view. Polls `/api/state` every 2 seconds |

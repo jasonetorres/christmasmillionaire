@@ -52,7 +52,7 @@ export type PlayMine = { value: string } | null;
 export type PlayHost = {
   median?: number | null;
   guesses?: { value: string; count?: number }[];
-  ideas?: SleighIdea[];
+  ideas?: (SleighIdea & { skip: boolean })[];
   ratings?: { hot: number; not: number }[];
 };
 
