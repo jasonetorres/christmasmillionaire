@@ -23,6 +23,7 @@ type Board = {
   gifts: number[];
   held: number | null;
   offer: number | null;
+  offers: number[];
   prize: number | null;
 };
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
@@ -32,7 +33,7 @@ const teams = ['Team Holly', 'Team Pine'];
 const clean = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, '');
 const initial = (round = 0, scores = [0, 0]): Board => ({
   round, scores, clues: [], team: round % 2, strikes: 0, revealed: [], guesses: [], settled: false,
-  letters: [], spin: null, rotation: 0, message: '', gifts: [], held: null, offer: null, prize: null,
+  letters: [], spin: null, rotation: 0, message: '', gifts: [], held: null, offer: null, offers: [], prize: null,
 });
 
 export default function GameRoute() {
@@ -46,15 +47,20 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
   const display = params.has('display');
   const key = 'north-pole-board-v1:' + show.id;
   const [board, setBoard] = useState<Board>(() => {
-    try { return JSON.parse(localStorage.getItem(key) || 'null') ?? initial(); }
-    catch { return initial(); }
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      return saved ? { ...initial(), ...saved, offers: saved.offers ?? [] } : initial();
+    } catch { return initial(); }
   });
   const [entry, setEntry] = useState('');
   const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     const receive = (event: StorageEvent) => {
-      if (event.key === key && event.newValue) setBoard(JSON.parse(event.newValue));
+      if (event.key === key && event.newValue) {
+        const saved = JSON.parse(event.newValue);
+        setBoard({ ...initial(), ...saved, offers: saved.offers ?? [] });
+      }
     };
     window.addEventListener('storage', receive);
     return () => window.removeEventListener('storage', receive);
@@ -217,23 +223,32 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
       const offer = [3, 6, 8, 10].includes(revealed.length)
         ? Math.max(100, Math.round(remaining.reduce((a, b) => a + b, 0) / remaining.length * (0.5 + revealed.length / 24) / 100) * 100)
         : null;
-      update({ revealed, offer, message: offer === null ? 'That gift held ' + money(board.gifts[index]) + '.' : 'The banker is calling.' });
+      const history = board.offers ?? [];
+      update({ revealed, offer, offers: offer === null ? history : [...history, offer], message: offer === null ? 'That gift held ' + money(board.gifts[index]) + '.' : 'The banker is calling.' });
     }
     const opened = board.revealed.map(i => board.gifts[i]);
+    const history = board.offers ?? [];
+    const previousOffers = board.offer !== null ? history.slice(0, -1) : history;
+    const giftBoard = <div className="np-tiles np-gifts">{board.gifts.map((amount, i) => {
+      const openGift = board.revealed.includes(i) || board.settled;
+      const label = openGift ? money(amount) : board.held === i ? 'Your gift' : '🎁 ' + (i + 1);
+      if (display) return <div className={'broadcast-gift' + (openGift ? ' is-open' : '') + (board.held === i ? ' is-held' : '')} key={i}>{openGift ? money(amount) : board.held === i ? 'Your gift' : String(i + 1).padStart(2, '0')}</div>;
+      return <button className={'np-button np-secondary' + (board.held === i ? ' np-held' : '')} key={i} disabled={openGift || board.offer !== null || board.held === i} onClick={() => open(i)}>{label}</button>;
+    })}</div>;
+    const valueRow = <div className="np-actions np-values" aria-label="Gift values">{prizes.map(value => <span key={value} className={opened.includes(value) ? 'np-crossed' : ''}>{money(value)}</span>)}</div>;
     return <>
       {!board.gifts.length && !display && <button className="np-button" onClick={start}>Shuffle the gifts</button>}
       {!board.gifts.length && display && <p>Waiting for the host to shuffle the gifts.</p>}
-      {board.gifts.length > 0 && <>
-        <div className="np-tiles np-gifts">{board.gifts.map((amount, i) => {
-          const openGift = board.revealed.includes(i) || board.settled;
-          const label = openGift ? money(amount) : board.held === i ? 'Your gift' : '🎁 ' + (i + 1);
-          if (display) return <div className={'broadcast-gift' + (openGift ? ' is-open' : '') + (board.held === i ? ' is-held' : '')} key={i}>{openGift ? money(amount) : board.held === i ? 'Your gift' : String(i + 1).padStart(2, '0')}</div>;
-          return <button className={'np-button np-secondary' + (board.held === i ? ' np-held' : '')} key={i} disabled={display || openGift || board.offer !== null || board.held === i} onClick={() => open(i)}>{label}</button>;
-        })}</div>
-        <div className="np-actions np-values" aria-label="Gift values">{prizes.map(value => <span key={value} className={opened.includes(value) ? 'np-crossed' : ''}>{money(value)}</span>)}</div>
-      </>}
-      {board.offer !== null && <div className="np-controls"><p className="np-result">Banker offers {money(board.offer)}</p>
-        {!display && <div className="np-actions"><button className="np-button" onClick={() => update({ settled: true, prize: board.offer, offer: null, message: 'Deal accepted.' })}>Take the deal</button><button className="np-button np-secondary" onClick={() => update({ offer: null, message: 'No deal. Open another gift.' })}>No deal</button></div>}
+      {board.gifts.length > 0 && (display ? <div className="broadcast-deal-layout">
+        <div className="broadcast-deal-gifts">{giftBoard}{valueRow}</div>
+        <aside className="broadcast-offer-column" aria-label="Banker offers">
+          {board.offer !== null && <p className="broadcast-offer-current"><span>Banker offers</span><strong>{money(board.offer)}</strong></p>}
+          <p className="broadcast-offer-heading">Previous offers</p>
+          {previousOffers.length > 0 ? <ol>{previousOffers.map((amount, index) => <li key={index}>{money(amount)}</li>)}</ol> : <p className="broadcast-offer-empty">None yet</p>}
+        </aside>
+      </div> : <>{giftBoard}{valueRow}</>)}
+      {board.offer !== null && !display && <div className="np-controls"><p className="np-result">Banker offers {money(board.offer)}</p>
+        <div className="np-actions"><button className="np-button" onClick={() => update({ settled: true, prize: board.offer, offer: null, message: 'Deal accepted.' })}>Take the deal</button><button className="np-button np-secondary" onClick={() => update({ offer: null, message: 'No deal. Open another gift.' })}>No deal</button></div>
       </div>}
       {board.prize !== null && <p className="np-result">You take home {money(board.prize)}</p>}
     </>;
