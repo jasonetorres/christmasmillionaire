@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BrbScene, CheersOverlay, OutroScene } from './Scenes';
 import type { FormEvent } from 'react';
 import { clearHostCode, getHostCode, hostAction, setHostCode } from '../lib/api';
 import { loadShow, pushShow, useShowValue, useSyncStatus } from './showSync';
@@ -14,6 +15,8 @@ type RoomState = {
   live: boolean;
   liveStartedAt: number | null;
   standby: boolean;
+  scene?: 'brb' | 'outro' | null;
+  cheersAt?: number | null;
   raised: number;
   goal: number;
   sponsors: string[];
@@ -106,33 +109,34 @@ export default function StreamHub() {
   return display ? <StreamDisplay room={room} /> : <ProducerRoom room={room} update={update} />;
 }
 
-type Screen = GameId | 'standby' | 'giveaway';
+type Screen = GameId | 'standby' | 'giveaway' | 'brb' | 'outro';
 
 function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Partial<RoomState>) => void }) {
   const [hasCode, setHasCode] = useState(() => Boolean(getHostCode()));
   const [more, setMore] = useState(false);
   const status = useSyncStatus();
-  const screen: Screen = room.standby ? 'standby' : room.giveaway ? 'giveaway' : room.gameId;
+  const screen: Screen = room.scene ? room.scene : room.standby ? 'standby' : room.giveaway ? 'giveaway' : room.gameId;
   const active = lineup.find(item => item.id === room.gameId) ?? lineup[0];
 
   useEffect(() => {
-    const send = () => publishGame(room.giveaway || room.standby ? 'idle' : room.gameId);
+    const send = () => publishGame(room.giveaway || room.standby || room.scene ? 'idle' : room.gameId);
     send();
     window.addEventListener('north-pole-host-code', send);
     return () => window.removeEventListener('north-pole-host-code', send);
-  }, [room.gameId, room.giveaway, room.standby]);
+  }, [room.gameId, room.giveaway, room.standby, room.scene]);
 
   useEffect(() => {
     if (status === 'rejected') setHasCode(false);
   }, [status]);
 
   function pick(value: string) {
-    if (value === 'standby') update({ standby: true });
-    else if (value === 'giveaway') update({ giveaway: true, standby: false });
-    else update({ gameId: asGameId(value), giveaway: false, standby: false });
+    if (value === 'brb' || value === 'outro') update({ scene: value });
+    else if (value === 'standby') update({ standby: true, scene: null });
+    else if (value === 'giveaway') update({ giveaway: true, standby: false, scene: null });
+    else update({ gameId: asGameId(value), giveaway: false, standby: false, scene: null });
   }
   function step(direction: 1 | -1) {
-    const order: Screen[] = ['standby', ...lineup.map(item => item.id), 'giveaway'];
+    const order: Screen[] = ['standby', ...lineup.map(item => item.id), 'giveaway', 'brb', 'outro'];
     pick(order[(order.indexOf(screen) + direction + order.length) % order.length]);
   }
 
@@ -148,12 +152,15 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
           <option value="standby">⏸ Standby screen</option>
           {lineup.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.icon} {item.name} · {item.time.replace(/ ET$/, '')}</option>)}
           <option value="giveaway">🎁 Giveaway spinner</option>
+          <option value="brb">🚽 BRB: Even Santa poops</option>
+          <option value="outro">🌙 Outro: Thanks for watching</option>
         </select>
       </label>
       <div className="host-steps">
         <button type="button" onClick={() => step(-1)} aria-label="Previous screen">◀</button>
         <button type="button" onClick={() => step(1)} aria-label="Next screen">▶</button>
       </div>
+      <button type="button" className="host-link host-cheers" onClick={() => update({ cheersAt: Date.now() })}>🍺 Cheers</button>
       <span className={'host-sync ' + badge[0]} role="status"><i />{badge[1]}</span>
       <a className="host-link" href="/stream/display" target="north-pole-stream-display">Display ↗</a>
       <button type="button" className="host-link" aria-expanded={more} onClick={() => setMore(value => !value)}>{more ? 'Close' : 'More'}</button>
@@ -161,7 +168,8 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
 
     {!hasCode ? <HostCodeGate onReady={() => setHasCode(true)} />
       : <>
-        {room.standby && <p className="host-note">The standby screen is on. These are the {room.giveaway ? 'giveaway' : active.name} controls, so you can set up before you switch.</p>}
+        {room.scene && <p className="host-note">{room.scene === 'brb' ? 'The BRB screen is on. Viewers can still scan the code and play.' : 'The outro is on.'} Pick a game to go back.</p>}
+        {room.standby && !room.scene && <p className="host-note">The standby screen is on. These are the {room.giveaway ? 'giveaway' : active.name} controls, so you can set up before you switch.</p>}
         <iframe className="host-controls" key={room.giveaway ? 'giveaway' : room.gameId} src={hostPath(room.gameId, room.giveaway) + '?embed=1'} title={(room.giveaway ? 'Giveaway' : active.name) + ' controls'} allow="microphone" />
       </>}
 
@@ -211,13 +219,16 @@ function StreamDisplay({ room }: { room: RoomState }) {
   return <main className={"stream-display stream-display-" + (room.giveaway ? 'giveaway' : room.gameId)}>
     
     <div className="stream-display-game">
-      {room.standby
+      {room.scene === 'brb' ? <BrbScene />
+        : room.scene === 'outro' ? <OutroScene sponsors={room.sponsors?.length ? room.sponsors : DEFAULT_SPONSORS} />
+        : room.standby
         ? <div className="stream-standby"><span>✦</span><p>JASON TORRES PRESENTS</p><h1>Christmas Game Night</h1><div className="stream-standby-rule" /><strong>DECEMBER 18 · 2:00–8:00 PM ET</strong><small>Six games. One very merry fundraiser.</small></div>
         : <iframe key={room.giveaway ? 'giveaway' : room.gameId} src={embeddedDisplayPath(room.gameId, room.giveaway)} title={(room.giveaway ? 'Giveaway' : active.name) + ' broadcast view'} allow="autoplay; microphone" />}
     </div>
 
     <StreamAudienceQr />
     <StreamBroadcastEffects />
+    <CheersOverlay at={room.cheersAt} />
 
     {room.tiltifyOverlayUrl && <iframe className="stream-tiltify-overlay" src={room.tiltifyOverlayUrl} title="Live Tiltify overlay" />}
   </main>;

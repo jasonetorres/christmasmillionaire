@@ -715,3 +715,4 @@
 .host-gate input { min-height: 48px; padding: 8px 12px; border: 2px solid #a9bdb5; border-radius: 12px; font: 600 18px 'JetBrains Mono', monospace; }
 .host-gate button { min-height: 48px; border: 0; border-radius: 12px; background: #b53336; color: #fff; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
 .host-gate [role=alert] { color: #9a262c; font-weight: 700; }
+.host-cheers { border-color: #e2b84a; background: #fbd475; }
