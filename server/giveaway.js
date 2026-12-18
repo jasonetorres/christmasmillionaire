@@ -32,7 +32,7 @@ function drawing(row) {
     title: String(row.title || ''),
     prize: String(row.prize || ''),
     sponsor: String(row.sponsor || ''),
-    kind: row.kind === 'practice' ? 'practice' : 'normal',
+    kind: ['practice', 'scripted'].includes(row.kind) ? row.kind : 'normal',
     status: String(row.status || ''),
     accepting: row.accepting === true,
     count: Number(row.count) || 0,
@@ -41,9 +41,9 @@ function drawing(row) {
   };
 }
 
-// Only random drawings come across. A scripted round has its winner typed in
-// ahead of time, so it must not run next to a live entry list.
-const isRandom = (row) => Boolean(row?.slug) && row.kind !== 'scripted';
+// A scripted round lands on a name set ahead of time. It never takes sign-ups,
+// so phones get no form for it, and its reel spins the stream site's decoy names.
+const isRandom = (row) => Boolean(row?.slug);
 
 export async function getGiveaway() {
   const [live, board] = await Promise.all([
@@ -52,7 +52,7 @@ export async function getGiveaway() {
   ]);
   const current = live.active && isRandom(live) ? {
     ...drawing(live),
-    names: strings(live.names).slice(-60),
+    names: strings(live.kind === 'scripted' ? live.decoys : live.names).slice(-60),
     credit: live.sponsorCredit?.logo ? {
       name: String(live.sponsorCredit.name || ''),
       logo: siteUrl(String(live.sponsorCredit.logo)),
