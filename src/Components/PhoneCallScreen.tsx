@@ -44,6 +44,9 @@ function HostPhoneCall({ onEnd }: { onEnd: () => void }) {
 }
 
 function LivePhoneCall({ questionData, onEnd }: Omit<PhoneCallScreenProps, 'isHost'>) {
+  if (new URLSearchParams(window.location.search).has('embed')) {
+    return <SantaCallControls followHost context={contestantContext(questionData)} onHangUp={onEnd} />;
+  }
   return (
     <div className="np-call-scrim">
       <section className="np-call-card" role="dialog" aria-label="Phone a Friend">

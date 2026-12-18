@@ -240,3 +240,44 @@ button:not(:disabled), summary { cursor: pointer; }
 .np-embedded .np-board { padding: 1rem; border-radius: 18px; }
 .np-embedded .np-tile { padding: .5rem .8rem; }
 .np-embed-title { margin-right: auto; font-size: 1.05rem; }
+
+/* Phone a Friend on the stream: a call bar over the board, with no buttons. */
+.np-onair {
+  position: fixed; z-index: 50; left: 40%; top: 2.5%; transform: translateX(-50%);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px;
+  width: min(92%, 500px); box-sizing: border-box; padding: 12px 20px 12px 12px;
+  border-radius: 999px; background: #173f45; color: #fffbed;
+  box-shadow: 0 0 0 4px #fbd475, 0 18px 44px #0f2a2e66;
+  font-family: 'JetBrains Mono', monospace; animation: np-onair-in .45s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.np-onair-avatar { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #fbd475; font-size: 42px; }
+.np-onair-avatar::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #fbd475; opacity: 0; }
+.np-onair.is-speaking .np-onair-avatar::after { animation: np-ring 1.1s ease-out infinite; }
+.np-onair.is-connecting .np-onair-avatar, .np-onair.is-idle .np-onair-avatar { animation: np-shake 1.2s ease-in-out infinite; }
+.np-onair-copy { display: grid; gap: 3px; min-width: 0; text-align: left; }
+.np-onair-kicker { display: flex; align-items: center; gap: 8px; color: #fbd475; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.np-onair-kicker i { width: 9px; height: 9px; border-radius: 50%; background: #e2454b; box-shadow: 0 0 0 3px #e2454b44; }
+.np-onair-copy strong { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -.04em; }
+.np-onair-copy small { margin-left: 8px; color: #9fd3c7; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.np-onair-line { color: #d4ece4; font-size: 15px; font-weight: 700; }
+.np-onair-side { display: grid; justify-items: end; gap: 8px; }
+.np-onair-timer { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.np-onair-bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
+.np-onair-bars i { width: 5px; height: 5px; border-radius: 3px; background: #9fd3c7; }
+.np-onair.is-speaking .np-onair-bars i { background: #fbd475; animation: np-bar .9s ease-in-out infinite; }
+.np-onair.is-speaking .np-onair-bars i:nth-child(2) { animation-delay: -.2s; }
+.np-onair.is-speaking .np-onair-bars i:nth-child(3) { animation-delay: -.45s; }
+.np-onair.is-speaking .np-onair-bars i:nth-child(4) { animation-delay: -.1s; }
+.np-onair.is-speaking .np-onair-bars i:nth-child(5) { animation-delay: -.6s; }
+@keyframes np-onair-in { from { opacity: 0; transform: translate(-50%, -40px); } }
+@keyframes np-ring { from { opacity: .9; transform: scale(.95); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes np-shake { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-8deg); } 20%, 40% { transform: rotate(8deg); } }
+@keyframes np-bar { 0%, 100% { height: 5px; } 50% { height: 22px; } }
+@media (prefers-reduced-motion: reduce) { .np-onair, .np-onair *, .np-onair-avatar::after { animation: none !important; } }
+
+.np-call-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.np-call-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--np-mint); color: var(--np-ink); box-shadow: 0 4px 0 #a6c6a4; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
+.np-call-pill svg { width: 20px; height: 20px; }
+.np-call-pill.is-go { background: #1c7a3d; color: #fff; box-shadow: 0 4px 0 #0f4a24; }
+.np-call-pill.is-end { background: var(--np-coral); color: #fff; box-shadow: 0 4px 0 #782b35; }
+.np-call-pill:disabled { opacity: .6; }
