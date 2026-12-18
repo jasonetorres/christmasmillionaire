@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BrbScene, OutroScene } from './Scenes';
+import { BrbScene, CheersOverlay, OutroScene } from './Scenes';
 import type { FormEvent } from 'react';
 import { clearHostCode, getHostCode, hostAction, setHostCode } from '../lib/api';
 import { loadShow, pushShow, useShowValue, useSyncStatus } from './showSync';
@@ -16,6 +16,7 @@ type RoomState = {
   liveStartedAt: number | null;
   standby: boolean;
   scene?: 'brb' | 'outro' | null;
+  cheersAt?: number | null;
   raised: number;
   goal: number;
   sponsors: string[];
@@ -159,6 +160,7 @@ function ProducerRoom({ room, update }: { room: RoomState; update: (changes: Par
         <button type="button" onClick={() => step(-1)} aria-label="Previous screen">◀</button>
         <button type="button" onClick={() => step(1)} aria-label="Next screen">▶</button>
       </div>
+      <button type="button" className="host-link host-cheers" onClick={() => update({ cheersAt: Date.now() })}>🍺 Cheers</button>
       <span className={'host-sync ' + badge[0]} role="status"><i />{badge[1]}</span>
       <a className="host-link" href="/stream/display" target="north-pole-stream-display">Display ↗</a>
       <button type="button" className="host-link" aria-expanded={more} onClick={() => setMore(value => !value)}>{more ? 'Close' : 'More'}</button>
@@ -226,6 +228,7 @@ function StreamDisplay({ room }: { room: RoomState }) {
 
     <StreamAudienceQr />
     <StreamBroadcastEffects />
+    <CheersOverlay at={room.cheersAt} />
 
     {room.tiltifyOverlayUrl && <iframe className="stream-tiltify-overlay" src={room.tiltifyOverlayUrl} title="Live Tiltify overlay" />}
   </main>;

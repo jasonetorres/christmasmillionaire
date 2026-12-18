@@ -60,3 +60,34 @@ export function OutroScene({ sponsors }: { sponsors: string[] }) {
     </div>
   </div>;
 }
+
+const CHEERS_MS = 9000;
+
+/** Pops over whatever is on screen for a few seconds after the host hits Cheers. */
+export function CheersOverlay({ at }: { at?: number | null }) {
+  const [now, setNow] = useState(Date.now());
+  const showing = Boolean(at) && now - (at as number) < CHEERS_MS && now - (at as number) > -5000;
+  useEffect(() => {
+    if (!at) return undefined;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    const stop = window.setTimeout(() => window.clearInterval(timer), CHEERS_MS + 1000);
+    return () => { window.clearInterval(timer); window.clearTimeout(stop); };
+  }, [at]);
+  if (!showing) return null;
+  return <div className="cheers" key={at} role="img" aria-label="Cheers! Top of the hour.">
+    <div className="cheers-card">
+      <div className="cheers-mug" aria-hidden="true">
+        <div className="cheers-foam"><i /><i /><i /><i /></div>
+        <div className="cheers-glass"><div className="cheers-beer">{Array.from({ length: 10 }, (_, i) => <b key={i} style={{ left: 8 + (i * 9) % 80 + '%', animationDelay: -(i * 0.37) + 's' }} />)}</div><span className="cheers-frost" /></div>
+        <div className="cheers-handle" />
+        <div className="cheers-drip" />
+      </div>
+      <div className="cheers-copy">
+        <p>✦ Top of the hour</p>
+        <strong>Cheers!</strong>
+        <span>Crack a cold one with us.</span>
+      </div>
+    </div>
+  </div>;
+}
