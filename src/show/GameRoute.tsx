@@ -8,6 +8,7 @@ import { BroadcastFrame } from './BroadcastFrame';
 import { prices, puzzles, shows, surveys } from './catalog';
 import { freshSleigh, publishSnapshot, SleighBoard } from './playalong';
 import { SleighDisplay, SleighHost } from './SleighWhat';
+import { loadShow, pushShow, useShowValue } from './showSync';
 
 type Game = typeof shows[number]['id'];
 type Board = {
@@ -50,6 +51,9 @@ export default function GameRoute() {
 function GameBoard({ show }: { show: typeof shows[number] }) {
   const [params] = useSearchParams();
   const display = params.has('display');
+  const embed = params.has('embed');
+  const showKey = 'board:' + show.id;
+  const served = useShowValue<Board>(showKey, display);
   const key = 'north-pole-board-v1:' + show.id;
   const [board, setBoard] = useState<Board>(() => {
     try {
@@ -64,6 +68,29 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     } catch { return initial(); }
   });
   const [entry, setEntry] = useState('');
+
+  // The display follows the server copy, so it works in any browser.
+  useEffect(() => {
+    if (display && served) setBoard({ ...initial(), ...served, offers: served.offers ?? [] });
+  }, [display, served]);
+
+  // A host page picks up the board the display is showing, or sends its own if there is none yet.
+  useEffect(() => {
+    if (display) return;
+    let mounted = true;
+    void loadShow().then(store => {
+      if (!mounted) return;
+      const saved = store?.[showKey] as Board | undefined;
+      if (saved) {
+        const next = { ...initial(), ...saved, offers: saved.offers ?? [] };
+        setBoard(next);
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* keep the board in memory */ }
+      } else {
+        setBoard(current => { pushShow(showKey, current); return current; });
+      }
+    });
+    return () => { mounted = false; };
+  }, [display, showKey, key]);
   const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
@@ -91,6 +118,7 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
   function update(changes: Partial<Board>) {
     const next = { ...board, ...changes };
     setBoard(next);
+    pushShow(showKey, next);
     try { localStorage.setItem(key, JSON.stringify(next)); }
     catch { setStorageError(true); }
   }
@@ -299,14 +327,16 @@ function GameBoard({ show }: { show: typeof shows[number] }) {
     );
   }
 
-  return <main className="np-layout">
+  return <main className={'np-layout' + (embed ? ' np-embedded' : '')}>
     {!display && <nav className="np-actions np-host-bar">
+      {embed ? <strong className="np-embed-title">{show.icon} {show.title} · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</strong> : <>
       <Link to="/">← Lineup</Link>
       <a href={'/games/' + show.id + '?display=1'} target="_blank" rel="noreferrer">Open display ↗</a>
+      </>}
       {board.settled && <button className="np-button" type="button" onClick={() => reset(true)}>{show.id === 'deal' ? 'Next game' : show.id === 'sleigh' ? 'Next prompt' : 'Next round'}</button>}
       <button className="np-button np-secondary" type="button" onClick={() => { if (window.confirm('Reset the board and scores?')) reset(); }}>Reset board</button>
     </nav>}
-    {show.id !== 'sleigh' && <header className="np-panel np-hero"><p className="np-label">North Pole dispatch · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</p><h1>{show.icon} {show.title}</h1><p>{show.description}</p></header>}
+    {!embed && show.id !== 'sleigh' && <header className="np-panel np-hero"><p className="np-label">North Pole dispatch · {show.id === 'deal' ? 'Game ' : 'Round '}{board.round + 1}</p><h1>{show.icon} {show.title}</h1><p>{show.description}</p></header>}
     {storageError && <p role="alert">This browser blocked saved state. Play from the host board.</p>}
     {show.id !== 'deal' && show.id !== 'sleigh' && <div className="np-tiles np-score">{teams.map((team, i) => <div className="np-tile" key={team}><span>{team}</span><strong>{board.scores[i]}</strong></div>)}</div>}
     <section className="np-panel np-board">

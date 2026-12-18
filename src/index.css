@@ -234,3 +234,9 @@ button:not(:disabled), summary { cursor: pointer; }
 .animate-twinkle {
     animation: twinkle ease-in-out infinite;
 }
+
+.np-embedded { width: 100%; padding: .75rem; gap: .75rem; min-height: 0; }
+.np-embedded .np-host-bar { border-radius: 14px; padding: .5rem .7rem; }
+.np-embedded .np-board { padding: 1rem; border-radius: 18px; }
+.np-embedded .np-tile { padding: .5rem .8rem; }
+.np-embed-title { margin-right: auto; font-size: 1.05rem; }

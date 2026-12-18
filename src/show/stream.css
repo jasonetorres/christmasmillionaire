@@ -690,3 +690,28 @@
 .stream-qr-copy { display: grid; gap: 2px; }
 .stream-qr-copy strong { color: #254f55; font-size: 11px; font-weight: 800; line-height: 1.2; }
 .stream-qr-copy span { color: #3c6b60; font-size: 8px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+
+/* Host panel: one bar, then the chosen screen's controls fill the window. */
+.host-shell { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; color: var(--studio-ink, #173f45); background: linear-gradient(150deg,#b9e6f5 0%,#e9f6f1 62%,#d7ebdf 100%); font-family: 'JetBrains Mono', monospace; }
+.host-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 16px; background: #fffdf1; border-bottom: 1px solid #aecfc9; box-shadow: 0 4px 14px #173f4514; z-index: 2; }
+.host-brand { font-weight: 800; white-space: nowrap; }
+.host-pick { display: flex; align-items: center; gap: 10px; flex: 1 1 340px; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.host-pick select { flex: 1; min-width: 0; min-height: 48px; padding: 8px 12px; border: 2px solid #b53336; border-radius: 12px; background: #fff; color: #173f45; font: 800 17px 'JetBrains Mono', monospace; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.host-steps { display: flex; gap: 6px; }
+.host-steps button, .host-link { min-height: 44px; padding: 8px 14px; border: 1px solid #aecfc9; border-radius: 12px; background: #fff; color: #173f45; font: 800 14px 'JetBrains Mono', monospace; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }
+.host-sync { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: #52766e; white-space: nowrap; }
+.host-sync i { width: 9px; height: 9px; border-radius: 50%; background: #a9bdb5; }
+.host-sync.is-ok i { background: #1f8a45; }
+.host-sync.is-bad { color: #9a262c; }
+.host-sync.is-bad i { background: #b53336; }
+.host-note { margin: 0; padding: 8px 16px; background: #fff4d2; border-bottom: 1px solid #eccb7b; font-size: 13px; font-weight: 700; }
+.host-controls { flex: 1; min-height: 0; width: 100%; border: 0; background: transparent; }
+.host-drawer { position: fixed; top: 70px; right: 12px; bottom: 12px; z-index: 5; width: min(440px, calc(100vw - 24px)); overflow-y: auto; display: grid; gap: 12px; align-content: start; padding: 12px; border-radius: 18px; background: #fffdf1; border: 1px solid #aecfc9; box-shadow: 0 18px 50px #173f4540; }
+.host-drawer input[type=url] { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1px solid #a9bdb5; border-radius: 10px; font: 600 14px 'JetBrains Mono', monospace; }
+.host-drawer code { display: block; padding: 8px; border-radius: 8px; background: #eef5e7; word-break: break-all; }
+.host-gate { width: min(440px, calc(100% - 32px)); margin: 10vh auto 0; display: grid; gap: 12px; padding: 24px; border-radius: 20px; background: #fffdf1; border: 1px solid #aecfc9; }
+.host-gate h1 { margin: 0; font-size: 26px; }
+.host-gate p { margin: 0; line-height: 1.5; }
+.host-gate input { min-height: 48px; padding: 8px 12px; border: 2px solid #a9bdb5; border-radius: 12px; font: 600 18px 'JetBrains Mono', monospace; }
+.host-gate button { min-height: 48px; border: 0; border-radius: 12px; background: #b53336; color: #fff; font: 800 16px 'JetBrains Mono', monospace; cursor: pointer; }
+.host-gate [role=alert] { color: #9a262c; font-weight: 700; }
