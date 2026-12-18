@@ -90,23 +90,42 @@ export function SantaCallControls({ context, onHangUp, followHost = false }: { c
     sendStatus(next);
   }, [status, line, isMuted, error, followHost]);
 
+  // On the stream display the host runs the call, so viewers see the call and no buttons.
+  if (followHost) {
+    return <div className={'np-onair' + (isSpeaking ? ' is-speaking' : '') + ' is-' + status} role="status" data-call-status={status}>
+      <div className="np-onair-avatar" aria-hidden="true">🎅</div>
+      <div className="np-onair-copy">
+        <span className="np-onair-kicker"><i aria-hidden="true" />Phone a Friend</span>
+        <strong>Santa Claus <small>North Pole</small></strong>
+        <span className="np-onair-line">{status === 'live' ? (isSpeaking ? 'Santa is talking' : isMuted ? 'On hold' : 'On the line') : status === 'connecting' ? 'Calling the North Pole…' : status === 'ended' ? 'Call ended' : 'Dialing up…'}</span>
+      </div>
+      <div className="np-onair-side">
+        <span className="np-onair-timer">{status === 'live' ? <CallTimer startedAt={startedAt} /> : '00:00'}</span>
+        <span className="np-onair-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+      </div>
+    </div>;
+  }
+
   return <>
     <div className={'np-call-avatar' + (isSpeaking ? ' is-speaking' : '')} aria-hidden="true">🎅</div>
     <h3>Santa Claus</h3>
     <p>North Pole · {status === 'live' ? <CallTimer startedAt={startedAt} /> : '00:00'}</p>
     <p role="status" data-call-status={status}>{line}</p>
     {error && <p className="np-call-error" role="alert">{error}</p>}
-    {status === 'live'
-      ? <button type="button" className={'np-talk' + (isMuted ? '' : ' is-live')} onClick={toggleMute}>
-          {isMuted ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-          {isMuted ? 'Unmute' : 'Mute'}
-        </button>
-      : <button type="button" className="np-talk" onClick={() => void start()} disabled={status === 'connecting'}>
-          <Phone aria-hidden="true" />
-          {status === 'connecting' ? 'Calling…' : status === 'ended' ? 'Call again' : 'Call Santa'}
-        </button>}
-    <button type="button" className="np-hangup" onClick={() => { end(); onHangUp(); }} aria-label="End call">
-      <Phone className="w-8 h-8" style={{ transform: 'rotate(135deg)' }} />
-    </button>
+    <div className="np-call-buttons">
+      {status === 'live'
+        ? <button type="button" className="np-call-pill" onClick={toggleMute}>
+            {isMuted ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+            {isMuted ? 'Unmute' : 'Mute'}
+          </button>
+        : <button type="button" className="np-call-pill is-go" onClick={() => void start()} disabled={status === 'connecting'}>
+            <Phone aria-hidden="true" />
+            {status === 'connecting' ? 'Calling…' : status === 'ended' ? 'Call again' : 'Call Santa'}
+          </button>}
+      <button type="button" className="np-call-pill is-end" onClick={() => { end(); onHangUp(); }}>
+        <Phone aria-hidden="true" style={{ transform: 'rotate(135deg)' }} />
+        End
+      </button>
+    </div>
   </>;
 }
