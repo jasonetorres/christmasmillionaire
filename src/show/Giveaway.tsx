@@ -207,7 +207,7 @@ function GiveawayHost() {
         </label>
         {row && <>
           <p className="np-label">{row.kind === 'scripted' ? '' : entries(count) + ' · '}{stateOf(row, live?.slug)}</p>
-          {row.kind === 'scripted' && !done && <p className="np-label">Scripted: it lands on the winner set on the stream site. No one can sign up for it.</p>}
+          {row.kind === 'scripted' && !done && <p className="np-label">Scripted: it lands on the winner set on the stream site. Only people with its private link can sign up.</p>}
           {row.winners.length > 0 && <p className="np-result">{row.winners.length > 1 ? 'Winners' : 'Winner'} · {row.winners.join(' · ')}</p>}
           <div className="np-actions">
             {row.kind === 'scripted'
