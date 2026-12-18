@@ -7,6 +7,7 @@ import { POST as postReaction } from '../api/reactions.js';
 import { POST as postHangup } from '../api/phone/hangup.js';
 import { POST as postSanta } from '../api/santa-chat.js';
 import { GET as getSantaToken } from '../api/santa-token.js';
+import { GET as getShow, POST as postShow } from '../api/show.js';
 import { GET as getGiveaway, POST as postGiveaway } from '../api/giveaway.js';
 import { GET as getStreamEvents, POST as postStreamEvent } from '../api/stream-events.js';
 import { GET as getPlayalong, POST as postPlayalong } from '../api/playalong.js';
@@ -23,6 +24,8 @@ const routes = new Map([
   ['GET /api/santa-token', getSantaToken],
   ['GET /api/stream-events', getStreamEvents],
   ['POST /api/stream-events', postStreamEvent],
+  ['GET /api/show', getShow],
+  ['POST /api/show', postShow],
   ['GET /api/giveaway', getGiveaway],
   ['POST /api/giveaway', postGiveaway],
   ['GET /api/playalong', getPlayalong],
