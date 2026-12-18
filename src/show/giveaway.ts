@@ -7,7 +7,7 @@ export type Drawing = {
   title: string;
   prize: string;
   sponsor: string;
-  kind: 'normal' | 'practice';
+  kind: 'normal' | 'practice' | 'scripted';
   status: string;
   accepting: boolean;
   count: number;

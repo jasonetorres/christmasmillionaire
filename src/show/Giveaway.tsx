@@ -35,6 +35,7 @@ function GiveawayDisplay() {
         : <><div className="broadcast-star" aria-hidden="true">🎁</div><h2>Giveaway coming up</h2><p>Stay tuned.</p></>}
     </section>
     <p className="broadcast-status" role="status">{!current ? 'Waiting for the next drawing.'
+      : current.kind === 'scripted' ? 'Live drawing'
       : current.accepting ? 'Scan to enter · Must be present to win · ' + entries(current.count)
         : entries(current.count) + ' · Entries are closed'}</p>
   </BroadcastFrame>;
@@ -94,7 +95,7 @@ function DrawingBoard({ drawing }: { drawing: LiveDrawing }) {
       {landings.length > 0 && <Confetti />}
       <p>{winnersCount > 1 ? 'Winner ' + shown.length + ' of ' + winnersCount : 'Winner!'}</p>
       <strong>{winner}</strong>
-      <b>Reply in chat within 5 minutes to claim it</b>
+      {drawing.kind !== 'scripted' && <b>Reply in chat within 5 minutes to claim it</b>}
       {shown.length > 1 && <small>Also won: {shown.slice(0, -1).join(' · ')}</small>}
     </div> : <div className={'giveaway-reel' + (reel ? ' is-spinning' : '')} style={{ height: ROW * 5 }}>
       <div className="giveaway-marker" aria-hidden="true" />
@@ -121,6 +122,7 @@ export function Confetti() {
 
 function stateOf(drawing: Drawing, liveSlug?: string) {
   if (drawing.winners.length >= drawing.winnersCount) return 'Drawn';
+  if (drawing.kind === 'scripted') return drawing.slug === liveSlug ? 'Scripted, on the stream display' : 'Scripted, no sign-ups';
   if (drawing.accepting) return drawing.slug === liveSlug ? 'Active on phones' : 'Open on the stream site, hidden here';
   return drawing.status === 'draft' ? 'Ready, hidden' : 'Sign-ups closed';
 }
@@ -204,13 +206,16 @@ function GiveawayHost() {
           </select>
         </label>
         {row && <>
-          <p className="np-label">{entries(count)} · {stateOf(row, live?.slug)}</p>
+          <p className="np-label">{row.kind === 'scripted' ? '' : entries(count) + ' · '}{stateOf(row, live?.slug)}</p>
+          {row.kind === 'scripted' && !done && <p className="np-label">Scripted: it lands on the winner set on the stream site. No one can sign up for it.</p>}
           {row.winners.length > 0 && <p className="np-result">{row.winners.length > 1 ? 'Winners' : 'Winner'} · {row.winners.join(' · ')}</p>}
           <div className="np-actions">
-            {!active && !done && <button type="button" className="np-button" disabled={busy} onClick={() => void run('open', slug)}>Activate</button>}
+            {row.kind === 'scripted'
+              ? !onScreen && !done && <button type="button" className="np-button" disabled={busy} onClick={() => void run('show', slug)}>Show on stream</button>
+              : !active && !done && <button type="button" className="np-button" disabled={busy} onClick={() => void run('open', slug)}>Activate</button>}
             {row.accepting && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('close', slug)}>Close sign-ups</button>}
             {!onScreen && done && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('show', slug)}>Show on stream</button>}
-            {onScreen && !done && <button type="button" className="np-button" disabled={busy || count === 0} onClick={() => void run('draw', slug)}>{row.winners.length ? 'Draw the next winner' : 'Draw a winner'}</button>}
+            {onScreen && !done && <button type="button" className="np-button" disabled={busy || (count === 0 && row.kind !== 'scripted')} onClick={() => void run('draw', slug)}>{row.winners.length ? 'Draw the next winner' : 'Draw a winner'}</button>}
             {row.winners.length > 0 && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => { if (window.confirm(row.winners[row.winners.length - 1] + ' will lose this prize and a new winner will be drawn. Redraw?')) void run('redraw', slug); }}>Redraw</button>}
           </div>
         </>}
