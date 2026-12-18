@@ -4,7 +4,7 @@ import { HttpError } from './http.js';
 // its public draw feed and asks it to draw, so there is only one list of entrants.
 const DEFAULT_SITE = 'https://jetdemo-xmas-stream-jetbrain.unkey.app';
 const SLUG = /^[a-z0-9-]{1,60}$/;
-const ACTIONS = { show: '/admin/giveaways/show', open: '/admin/giveaways/open', close: '/admin/giveaways/close' };
+const ACTIONS = { show: '/admin/giveaways/show', open: '/admin/giveaways/open', close: '/admin/giveaways/close', clear: '/admin/giveaways/clear-entries' };
 
 const siteUrl = (path) => new URL(path, process.env.GIVEAWAY_SITE_URL || DEFAULT_SITE).toString();
 
@@ -110,7 +110,7 @@ export async function runGiveaway({ action, slug }, providedCode) {
     const response = await siteFetch(ACTIONS[action], {
       method: 'POST',
       headers,
-      body: new URLSearchParams({ id: String(before.id) }),
+      body: new URLSearchParams({ id: String(before.id), confirm: 'yes' }),
     });
     const problem = new URL(response.headers.get('location') || '/', siteUrl('/')).searchParams.get('error');
     if (problem) throw new HttpError(409, problem);

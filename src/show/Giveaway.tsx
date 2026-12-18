@@ -152,6 +152,7 @@ function GiveawayHost() {
       if (action === 'draw' || action === 'redraw') setNotice('The stream display is spinning to ' + (row?.winners[row.winners.length - 1] || 'the winner') + ' now. Wait for it to land before you say the name. If they don’t reply in chat within 5 minutes, hit Redraw.');
       if (action === 'show') setNotice('That drawing is on the stream display.');
       if (action === 'open') setNotice('Active. The sign-up is on viewers’ phones now.');
+      if (action === 'clear') setNotice('Every entry and winner is gone. Activate it to start fresh.');
       if (action === 'close') setNotice('Sign-ups are closed. Draw when you’re ready.');
     } catch (error) {
       const status = (error as { status?: number }).status;
@@ -211,6 +212,7 @@ function GiveawayHost() {
             {row.accepting && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('close', slug)}>Close sign-ups</button>}
             {!onScreen && done && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => void run('show', slug)}>Show on stream</button>}
             {onScreen && !done && <button type="button" className="np-button" disabled={busy || count === 0} onClick={() => void run('draw', slug)}>{row.winners.length ? 'Draw the next winner' : 'Draw a winner'}</button>}
+            {(count > 0 || row.winners.length > 0) && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => { if (window.confirm('Delete all ' + entries(count) + ' and every winner in ' + row.title + '? This cannot be undone.')) void run('clear', slug); }}>Clear all entries</button>}
             {row.winners.length > 0 && <button type="button" className="np-button np-secondary" disabled={busy} onClick={() => { if (window.confirm(row.winners[row.winners.length - 1] + ' will lose this prize and a new winner will be drawn. Redraw?')) void run('redraw', slug); }}>Redraw</button>}
           </div>
         </>}
@@ -232,7 +234,8 @@ export function GiveawayEntryCard() {
   const [entered, setEntered] = useState(readEntered);
   const current = feed?.current;
   if (!current) return null;
-  const isIn = current.slug in entered;
+  // A drawing that was cleared has no entries, so an old "You're in" no longer counts.
+  const isIn = current.slug in entered && current.count > 0;
   if (!isIn && !feed.signup) return null;
 
   function remember(slug: string, entryId: number) {

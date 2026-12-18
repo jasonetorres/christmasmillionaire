@@ -25,7 +25,7 @@ export type GiveawayFeed = {
   signup: { token: string; postUrl: string; pageUrl: string; rulesUrl: string } | null;
 };
 
-export type GiveawayAction = 'list' | 'show' | 'open' | 'close' | 'draw' | 'redraw';
+export type GiveawayAction = 'list' | 'show' | 'open' | 'close' | 'draw' | 'redraw' | 'clear';
 
 const CODE_KEY = 'north-pole-giveaway-code';
 export const getGiveawayCode = () => sessionStorage.getItem(CODE_KEY) || '';
