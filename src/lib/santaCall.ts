@@ -41,6 +41,7 @@ function signedUrlFromToken(token: string) {
 function microphoneMessage(error: unknown) {
   const name = error instanceof Error ? error.name : '';
   if (name === 'NotAllowedError') return 'The microphone is blocked. Allow it from the icon in the address bar, then call again.';
+  if (name === 'PromptTimeout') return 'The stream display is asking for the microphone. Click Allow on that page, then call again.';
   if (name === 'NotFoundError') return 'No microphone was found on this computer.';
   return 'The microphone would not start. Check that it is plugged in, then call again.';
 }
@@ -87,7 +88,12 @@ export function useSantaCall(context?: string) {
     };
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // A prompt nobody answers would leave the call on "Calling…" forever.
+      let timer = 0;
+      const asked = navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await Promise.race([asked, new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(Object.assign(new Error('prompt'), { name: 'PromptTimeout' })), 8000);
+      })]).finally(() => window.clearTimeout(timer));
       stream.getTracks().forEach(track => track.stop());
     } catch (reason) {
       fail(microphoneMessage(reason));

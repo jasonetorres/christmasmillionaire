@@ -191,12 +191,18 @@ export function StreamBroadcastEffects() {
     await audio.resume();
     context.current = audio;
     setSoundReady(true);
+    // Ask for the microphone now, while someone is clicking on this page, so a
+    // Phone a Friend call started from the host panel does not stall on a prompt.
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+    } catch { /* the call screen explains how to allow it */ }
   }
 
   return <>
     {events.map((event, index) => <span key={event.id} className="stream-reaction-float" style={{ left: (10 + ((index * 37 + event.id.charCodeAt(0) * 11) % 76)) + '%', animationDelay: (index % 4) * 80 + 'ms' }} aria-hidden="true">{event.value}</span>)}
     {message && <div className="stream-live-message" role="status"><span>LIVE MESSAGE</span><strong>{message.value}</strong></div>}
-    {!soundReady && <button className="stream-enable-sound" type="button" title="Enable stream audio" aria-label="Enable stream audio" onClick={() => void enableSound()}>
+    {!soundReady && <button className="stream-enable-sound" type="button" title="Enable stream audio and Santa’s microphone" aria-label="Enable stream audio" onClick={() => void enableSound()}>
       <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
         <path fill="currentColor" d="M3.5 9.5v5h3.8l4.2 3.4V6.1L7.3 9.5H3.5z" />
         <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" d="M16 9.2l4.2 5.6M20.2 9.2 16 14.8" />

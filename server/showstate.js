@@ -4,7 +4,9 @@ import { HttpError } from './http.js';
 // What the stream display shows: the screen the host picked and every game board.
 // The display reads this from any browser, so it no longer has to share one with the host panel.
 // Nothing here is secret: the questions and answers already ship in the page's code.
-const KEY = /^(room|board:[a-z]{2,20})$/;
+const KEY = /^(room|board:[a-z]{2,20}|callcmd|callstatus)$/;
+/** The display reports the Santa call's status without the host code. It only says how the call is going. */
+export const PUBLIC_KEYS = new Set(['callstatus']);
 let ready;
 
 function ensureTable() {
