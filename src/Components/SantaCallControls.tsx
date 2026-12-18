@@ -1,24 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Phone } from 'lucide-react';
 import { SantaCallStatus, useSantaCall } from '../lib/santaCall';
+import { pushShow, useShowValue } from '../show/showSync';
 
-// The host panel and the stream display are two pages in one browser. The call
-// runs on the display, so its sound is in the shared window, and the panel steers it.
+// The call runs on the stream display, so Santa's voice is in the shared window.
+// The host panel steers it through the server, so the two pages can be in
+// different browsers. A same-browser channel is kept too, because it is instant.
 const CHANNEL = 'north-pole-santa-call';
 type CallCommand = 'start' | 'mute' | 'ask';
-type CallReport = { status: SantaCallStatus; line: string; isMuted: boolean; error: string };
+type CallReport = { status: SantaCallStatus; line: string; isMuted: boolean; error: string; at?: number };
+type ServerCommand = { command: CallCommand; id: number };
 
 export function useSantaRemote() {
-  const [report, setReport] = useState<CallReport | null>(null);
+  const [local, setLocal] = useState<CallReport | null>(null);
+  const served = useShowValue<CallReport>('callstatus');
   const channel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
     const current = new BroadcastChannel(CHANNEL);
     channel.current = current;
-    current.onmessage = event => { if (event.data?.report) setReport(event.data.report as CallReport); };
+    current.onmessage = event => { if (event.data?.report) setLocal(event.data.report as CallReport); };
     current.postMessage({ command: 'ask' });
     return () => { channel.current = null; current.close(); };
   }, []);
-  return { report, command: (command: CallCommand) => channel.current?.postMessage({ command }) };
+  // Only trust a server report from the last minute, so an old call is not shown as current.
+  const fresh = served && served.at && Date.now() - served.at < 60000 ? served : null;
+  const report = !local ? fresh : !fresh ? local : (fresh.at || 0) > (local.at || 0) ? fresh : local;
+  return {
+    report,
+    command: (command: CallCommand) => {
+      channel.current?.postMessage({ command });
+      pushShow('callcmd', { command, id: Date.now() } satisfies ServerCommand);
+    },
+  };
+}
+
+function sendStatus(report: CallReport) {
+  void fetch('/api/show', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: 'callstatus', value: report }),
+  }).catch(() => undefined);
 }
 
 function CallTimer({ startedAt }: { startedAt: number | null }) {
@@ -39,13 +60,22 @@ export function SantaCallControls({ context, onHangUp, followHost = false }: { c
         : 'Ready to call';
 
   const channel = useRef<BroadcastChannel | null>(null);
-  const report: CallReport = { status, line, isMuted, error };
+  const report: CallReport = { status, line, isMuted, error, at: Date.now() };
+  const opened = useRef(Date.now());
+  const handled = useRef(0);
+  const served = useShowValue<ServerCommand>('callcmd', followHost);
   const onCommand = useRef<(command: CallCommand) => void>(() => undefined);
   onCommand.current = command => {
     if (command === 'start' && (status === 'idle' || status === 'ended')) void start();
     if (command === 'mute') toggleMute();
-    if (command === 'ask') channel.current?.postMessage({ report });
+    if (command === 'ask') { channel.current?.postMessage({ report }); sendStatus(report); }
   };
+  // A command from the server counts once, and only if it was sent after this call screen opened.
+  useEffect(() => {
+    if (!served || served.id <= opened.current || served.id <= handled.current) return;
+    handled.current = served.id;
+    onCommand.current(served.command);
+  }, [served]);
   useEffect(() => {
     if (!followHost) return undefined;
     const current = new BroadcastChannel(CHANNEL);
@@ -54,7 +84,10 @@ export function SantaCallControls({ context, onHangUp, followHost = false }: { c
     return () => { channel.current = null; current.close(); };
   }, [followHost]);
   useEffect(() => {
-    channel.current?.postMessage({ report: { status, line, isMuted, error } });
+    if (!followHost) return;
+    const next = { status, line, isMuted, error, at: Date.now() };
+    channel.current?.postMessage({ report: next });
+    sendStatus(next);
   }, [status, line, isMuted, error, followHost]);
 
   return <>
